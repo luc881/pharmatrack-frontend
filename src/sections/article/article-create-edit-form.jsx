@@ -1,5 +1,5 @@
 import { z as zod } from 'zod';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, FormProvider } from 'react-hook-form';
@@ -21,6 +21,8 @@ import { keepInCloudinary, uploadToCloudinary } from 'src/lib/cloudinary';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { Field, FormLeaveGuard } from 'src/components/hook-form';
+
+import { bodyImages, insertImageLines, keepBodyImagesInCloudinary } from './article-body-images';
 
 // ----------------------------------------------------------------------
 
@@ -44,6 +46,8 @@ export function ArticleCreateEditForm({ currentArticle }) {
   const isEdit = !!currentArticle;
 
   const [coverLoading, setCoverLoading] = useState(false);
+  const [imagesLoading, setImagesLoading] = useState(false);
+  const bodyRef = useRef(null);
 
   const methods = useForm({
     resolver: zodResolver(schema),
@@ -82,6 +86,7 @@ export function ArticleCreateEditForm({ currentArticle }) {
   } = methods;
 
   const coverImage = watch('cover_image');
+  const images = bodyImages(watch('body'));
 
   const uploadCover = async (file) => {
     setCoverLoading(true);
@@ -95,6 +100,29 @@ export function ArticleCreateEditForm({ currentArticle }) {
     }
   };
 
+  // Sube las fotos y pone su línea «img:» donde está el cursor del texto
+  const insertImages = async (files) => {
+    setImagesLoading(true);
+    try {
+      const urls = await Promise.all(files.map((file) => uploadToCloudinary(file)));
+      const textarea = bodyRef.current;
+      const { body, cursor } = insertImageLines(
+        methods.getValues('body'),
+        textarea?.selectionEnd ?? Infinity,
+        urls
+      );
+      setValue('body', body, { shouldDirty: true });
+      requestAnimationFrame(() => {
+        textarea?.focus();
+        textarea?.setSelectionRange(cursor, cursor);
+      });
+    } catch {
+      toast.error('Error al subir la imagen');
+    } finally {
+      setImagesLoading(false);
+    }
+  };
+
   const onSubmit = handleSubmit(async (data) => {
     try {
       const payload = {
@@ -102,7 +130,7 @@ export function ArticleCreateEditForm({ currentArticle }) {
         category: data.category || null,
         excerpt: data.excerpt || null,
         cover_image: (await keepInCloudinary(data.cover_image)) || null,
-        body: data.body || null,
+        body: (await keepBodyImagesInCloudinary(data.body)) || null,
         author_name: data.author_name || null,
         author_role: data.author_role || null,
         tags: (data.tags ?? '')
@@ -228,11 +256,61 @@ export function ArticleCreateEditForm({ currentArticle }) {
               multiline
               minRows={14}
               helperText={BODY_HELP}
+              slotProps={{ htmlInput: { ref: bodyRef } }}
               sx={{
                 gridColumn: { sm: 'span 2' },
                 '& textarea': { fontFamily: 'monospace', fontSize: 14 },
               }}
             />
+
+            {/* Imágenes dentro del texto */}
+            <Box sx={{ gridColumn: { sm: 'span 2' } }}>
+              <Button
+                component="label"
+                variant="outlined"
+                loading={imagesLoading}
+                startIcon={<Iconify icon="solar:gallery-add-bold" />}
+              >
+                Insertar imagen
+                <input
+                  hidden
+                  multiple
+                  type="file"
+                  accept="image/*"
+                  aria-label="Insertar imagen en el texto"
+                  onChange={(e) => {
+                    const files = [...(e.target.files ?? [])];
+                    if (files.length) insertImages(files);
+                    e.target.value = '';
+                  }}
+                />
+              </Button>
+              <Typography variant="caption" sx={{ ml: 1.5, color: 'text.secondary' }}>
+                Se sube a Cloudinary y queda donde está el cursor; escribe el pie después de «|».
+              </Typography>
+              {images.length > 0 && (
+                <Box sx={{ mt: 1.5, gap: 1, display: 'flex', flexWrap: 'wrap' }}>
+                  {images.map((img, i) => (
+                    <Box key={`${img.src}-${i}`} sx={{ width: 120 }}>
+                      <Box
+                        component="img"
+                        src={img.src}
+                        alt={`Imagen ${i + 1} del texto`}
+                        sx={{ width: 1, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 1 }}
+                      />
+                      <Typography
+                        variant="caption"
+                        noWrap
+                        component="div"
+                        sx={{ color: img.caption ? 'text.secondary' : 'warning.main' }}
+                      >
+                        {img.caption || 'Sin pie de foto'}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </Box>
 
             <Field.Switch
               name="published"

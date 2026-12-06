@@ -91,7 +91,12 @@ export function ArticleListView() {
           ? [
               <CustomGridActionsCellItem
                 label="Eliminar"
-                icon={<Iconify icon="solar:trash-bin-trash-bold" sx={{ color: theme.vars.palette.error.main }} />}
+                icon={
+                  <Iconify
+                    icon="solar:trash-bin-trash-bold"
+                    sx={{ color: theme.vars.palette.error.main }}
+                  />
+                }
                 onClick={() => setRowToDelete(params.row)}
               />,
             ]
@@ -138,7 +143,12 @@ export function ArticleListView() {
             pageSizeOptions={[25, 50]}
             initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
             slots={{
-              noRowsOverlay: () => <EmptyContent title="Sin artículos" description="Crea el primero con el botón de arriba" />,
+              noRowsOverlay: () => (
+                <EmptyContent
+                  title="Sin artículos"
+                  description="Crea el primero con el botón de arriba"
+                />
+              ),
               noResultsOverlay: () => <EmptyContent title="Sin resultados" />,
             }}
             sx={{ [`& .${gridClasses.cell}`]: { display: 'flex', alignItems: 'center' } }}
