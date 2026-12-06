@@ -37,7 +37,7 @@ const schema = zod.object({
 });
 
 const BODY_HELP =
-  'Línea en blanco separa párrafos · "## " inicia un subtítulo · "> " inicia una cita destacada · "img: URL | pie de foto" inserta una imagen';
+  'Línea en blanco separa párrafos · "## " subtítulo · "### " subtítulo chico · "> " cita destacada · "- " viñeta · "1. " lista numerada · "| a | b |" tabla · **negritas** · *cursivas* · [texto](enlace) · "img: URL | pie de foto" imagen';
 
 export function ArticleCreateEditForm({ currentArticle }) {
   const navigate = useNavigate();
@@ -169,7 +169,13 @@ export function ArticleCreateEditForm({ currentArticle }) {
                     component="img"
                     src={coverImage}
                     alt="Portada"
-                    sx={{ width: 320, maxWidth: 1, borderRadius: 1.5, aspectRatio: '16/9', objectFit: 'cover' }}
+                    sx={{
+                      width: 320,
+                      maxWidth: 1,
+                      borderRadius: 1.5,
+                      aspectRatio: '16/9',
+                      objectFit: 'cover',
+                    }}
                   />
                   <IconButton
                     size="small"
@@ -204,7 +210,12 @@ export function ArticleCreateEditForm({ currentArticle }) {
                     }}
                   />
                 </Button>
-                <Field.Text name="cover_image" label="o pega una URL" size="small" sx={{ minWidth: 280 }} />
+                <Field.Text
+                  name="cover_image"
+                  label="o pega una URL"
+                  size="small"
+                  sx={{ minWidth: 280 }}
+                />
               </Box>
             </Box>
 
@@ -217,7 +228,10 @@ export function ArticleCreateEditForm({ currentArticle }) {
               multiline
               minRows={14}
               helperText={BODY_HELP}
-              sx={{ gridColumn: { sm: 'span 2' }, '& textarea': { fontFamily: 'monospace', fontSize: 14 } }}
+              sx={{
+                gridColumn: { sm: 'span 2' },
+                '& textarea': { fontFamily: 'monospace', fontSize: 14 },
+              }}
             />
 
             <Field.Switch
