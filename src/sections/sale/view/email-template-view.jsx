@@ -18,6 +18,8 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { toast } from 'src/components/snackbar';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
+import { useAuthContext } from 'src/auth/hooks';
+
 
 // ----------------------------------------------------------------------
 // Datos del negocio: lo que se imprime en el ticket, los PDF, el WhatsApp y
@@ -40,6 +42,9 @@ const TICKET_FIELDS = [
 const URL = '/api/v1/settings/email-ticket';
 
 export function EmailTemplateView() {
+  // Va en los correos de todos los clientes: solo lo guarda quien administra (settings.update)
+  const { user } = useAuthContext();
+  const canSave = !!user?.permissions?.includes('settings.update');
   const { data, mutate } = useSWR(URL, fetcher, {
     revalidateIfStale: false,
     revalidateOnFocus: false,
@@ -102,6 +107,11 @@ export function EmailTemplateView() {
           </Typography>
         ) : (
           <Stack spacing={3}>
+            {!canSave && (
+              <Alert severity="info">
+                Solo quien administra el negocio puede cambiar estos datos.
+              </Alert>
+            )}
             {data?.saved === false && (
               <Alert severity="warning">
                 Todavía no se han guardado los datos de este negocio: el ticket y los correos
@@ -235,7 +245,7 @@ export function EmailTemplateView() {
               </Button>
               <Button
                 variant="contained"
-                disabled={saving || !form.business_name?.trim()}
+                disabled={!canSave || saving || !form.business_name?.trim()}
                 onClick={handleSave}
               >
                 {saving ? 'Guardando…' : 'Guardar'}
