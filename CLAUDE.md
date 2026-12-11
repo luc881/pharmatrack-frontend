@@ -32,7 +32,7 @@ yarn fm:fix
 yarn fix:all
 ```
 
-Node ≥ 22.12.0 required. Prefer `yarn` over `npm`.
+Node ≥ 22.12.0 required. Prefer `yarn` over `npm`. In Claude Code's shells `yarn` is not on PATH: use `npx vitest run <file>`, `npx eslint <paths>`, `npx vite build`.
 
 ## Environment
 
@@ -108,6 +108,19 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - Sin red: `page.context().setOffline(true)`.
 - En GitHub corre en `.github/workflows/e2e.yml` contra el API de `main`.
 
+## Animales — `src/sections/animal/`
+
+- Cada animal tiene un **producto gemelo** (`product_id`): es lo que entra a ventas, caja y venta rápida; su stock es el lote de ese producto.
+- Tres páginas en `animal-list-view.jsx` (`AREAS` + `FILTERS`): En venta / Pie de cría y crianza / Vendidos y bajas (pestañas Vendidos, Bajas, Archivados).
+- Estados (`STATUS_LABELS` en `utils.js`), ninguno se elige a mano salvo apartar: `available`, `reserved` (apartado), `sold` (lo pone la venta al llegar a 0), `deceased` (lo pone una baja en la bitácora), `archived` (lo pone «Eliminar» si el animal tiene ventas: stock 0, fuera de la venta y del sitio; el API responde `{ archived: true }` en vez de 204). `isClosedStatus` = vendido, muerto o archivado: no se edita ni se borra.
+- `consignor_id` = dueño (proveedor que consigna; null = propio): filtro «Dueño», lista de precios por vendedor y un ticket por dueño en la venta rápida.
+
+## Fechas e imágenes
+
+- El API guarda en UTC; cortes, filtros y reportes van por **día de México** con `src/utils/mx-day.js` (`mxToday`, `mxDayRangeUtc`). No usar `new Date().toISOString().slice(0, 10)` para «hoy».
+- Todo link de imagen pegado pasa por `keepInCloudinary` (`src/lib/cloudinary.js`): se copia a Cloudinary para que no se rompa si la otra página lo borra.
+- Ticket: térmica 80 mm con zoom («Tamaño») y ajustes por cuenta guardados en `app_settings` (`ticket_print:<id>`); lo usa `src/sections/sale/print-ticket.js`.
+
 ## Venta rápida sin internet
 
 `/dashboard/quick-sale` (`src/sections/quick-sale/`) vende con botones los productos marcados con `quick_sale` y funciona sin red:
@@ -120,6 +133,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - Productos de último momento («+ Producto nuevo»): viven en `kv['provisionals']` con id `local:<client_key>`; `upload` los da de alta (`POST /products/provisional`, idempotente) antes de subir la venta y cambia el id local por el real. En el equipo que lo creó siempre se usa el id local, aunque el catálogo ya lo traiga. Se revisan en Productos → «Por revisar».
 - Productos con `needs_prep` («Se prepara al momento»): el ticket local añade una segunda página con el talón de orden (`prep-order.jsx`); el corte entre ambos lo hace el driver («cortar por página»).
 - `consignor_id` (proveedor dueño; null = propio) alimenta «Por dueño» en Corte de caja (`GET /sales/report/by-owner`).
+- «Cambiar precio» (solo admin) se guarda en el equipo (`kv['priceOverrides']`) y se decide con red en «Precios cambiados» si queda en el sistema. «Reimprimir ticket» usa las ventas guardadas en el equipo (funciona sin red).
 - Sin iconos de Iconify en esa pantalla: los no registrados se piden a internet.
 - El service worker (`vite-plugin-pwa` en `vite.config.js`) solo existe en el build: se prueba con `yarn build && yarn preview`, no con `yarn dev`. Una versión nueva entra al cerrar y volver a abrir la app, o al tocar «Actualizar» en el aviso (`main.jsx`); nunca recarga sola.
 - Ojo al probar con `yarn preview`: el service worker queda registrado en `localhost:3030` y después le sirve el build viejo a `yarn dev` (mismo origen). Al terminar, en DevTools → Application → Service Workers → «Unregister» y «Clear site data».
