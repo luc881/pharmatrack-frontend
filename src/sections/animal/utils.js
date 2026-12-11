@@ -11,6 +11,7 @@ export const STATUS_LABELS = {
   reserved: 'Reservado',
   sold: 'Vendido',
   deceased: 'Murió',
+  archived: 'Archivado',
 };
 
 export const STATUS_COLORS = {
@@ -18,11 +19,14 @@ export const STATUS_COLORS = {
   reserved: 'warning',
   sold: 'default',
   deceased: 'error',
+  archived: 'default',
 };
 
-// Vendido o muerto: ya no está a la venta ni en tu cuidado. No se borra ni se
-// cambia su estado a mano (los pone la venta o la baja en la bitácora).
-export const isClosedStatus = (status) => status === 'sold' || status === 'deceased';
+// Vendido, muerto o archivado: ya no está a la venta ni en tu cuidado. No se
+// borra ni se cambia su estado a mano (los pone la venta, la baja en la
+// bitácora o «Eliminar» de uno que tiene ventas).
+export const isClosedStatus = (status) =>
+  status === 'sold' || status === 'deceased' || status === 'archived';
 
 // help: qué significa cada formato, a la vista al elegirlo
 export const SALE_FORMAT_OPTIONS = [

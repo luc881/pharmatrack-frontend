@@ -122,6 +122,12 @@ const CHANNEL_ACTIONS = [
   { label: 'Ocultar de la tienda', patch: { show_public: false } },
 ];
 
+// «Eliminar» de uno con ventas lo archiva (el backend responde { archived: true })
+export const archivedMessage = (n) =>
+  n === 1
+    ? '1 se archivó porque tiene ventas: está en Vendidos y bajas → Archivados'
+    : `${n} se archivaron porque tienen ventas: están en Vendidos y bajas → Archivados`;
+
 const isLive = (animal) => animal.status === 'available' || animal.status === 'reserved';
 
 // Qué ejemplares entran en cada filtro. Los de área (sale, breeding, history)
@@ -131,13 +137,14 @@ const FILTERS = {
   breeding: (a) => isLive(a) && purposeOf(a) !== 'sale',
   breeder: (a) => isLive(a) && !isEmptyBulk(a) && purposeOf(a) === 'breeder',
   growing: (a) => isLive(a) && !isEmptyBulk(a) && purposeOf(a) === 'growing',
-  history: (a) => a.status === 'sold' || a.status === 'deceased',
+  history: (a) => isClosedStatus(a.status),
   sold: (a) => a.status === 'sold',
   deceased: (a) => a.status === 'deceased',
+  archived: (a) => a.status === 'archived',
 };
 
-const FILTER_LABELS = { ...PURPOSE_LABELS, sold: 'Vendidos', deceased: 'Bajas' };
-const FILTER_COLORS = { ...PURPOSE_COLORS, sold: 'text', deceased: 'error' };
+const FILTER_LABELS = { ...PURPOSE_LABELS, sold: 'Vendidos', deceased: 'Bajas', archived: 'Archivados' };
+const FILTER_COLORS = { ...PURPOSE_COLORS, sold: 'text', deceased: 'error', archived: 'text' };
 
 // Las tres páginas de animales. Lo que se vende va aparte de lo que no: cada
 // una trae solo lo suyo, con su propia alta.
@@ -164,8 +171,8 @@ const AREAS = {
   },
   history: {
     heading: 'Vendidos y bajas',
-    intro: 'Historial: lo que ya se vendió y las bajas.',
-    tabs: ['sold', 'deceased'],
+    intro: 'Historial: lo que ya se vendió, las bajas y lo archivado (lo que eliminaste y tenía ventas).',
+    tabs: ['sold', 'deceased', 'archived'],
     purpose: null,
     path: paths.dashboard.animal.history,
     emptyTitle: 'Todavía no hay vendidos ni bajas',
@@ -299,6 +306,7 @@ export function AnimalListView({ area = 'sale' }) {
     const byPurpose = countByPurpose(animals);
     const sold = animals.filter((a) => a.status === 'sold').length;
     const deceased = animals.filter((a) => a.status === 'deceased').length;
+    const archived = animals.filter((a) => a.status === 'archived').length;
     const saleAvailable = animals
       .filter((a) => a.status === 'available' && purposeOf(a) === 'sale')
       .reduce((sum, a) => sum + animalUnits(a, a.species), 0);
@@ -306,6 +314,7 @@ export function AnimalListView({ area = 'sale' }) {
       ...byPurpose,
       sold,
       deceased,
+      archived,
       saleAvailable,
     };
   }, [animals]);
@@ -365,14 +374,17 @@ export function AnimalListView({ area = 'sale' }) {
   const deleteIds = toDelete ?? [];
 
   const handleConfirmDelete = useCallback(async () => {
-    // allSettled y no all: el backend rechaza los vendidos o los que están en
-    // una venta, y con `all` un rechazo escondería los que sí se borraron
+    // allSettled y no all: el backend rechaza los vendidos, y con `all` un
+    // rechazo escondería los que sí se borraron. Uno con ventas no se borra:
+    // el backend lo archiva y responde { archived: true }
     const results = await runInBatches(deleteIds, 5, (id) => deleteAnimal(id));
     const failed = results.filter((r) => r.status === 'rejected');
-    const ok = results.length - failed.length;
+    const archived = results.filter((r) => r.value?.archived).length;
+    const ok = results.length - failed.length - archived;
 
     await animalsMutate();
     if (ok) toast.success(ok === 1 ? 'Animal eliminado' : `${ok} animales eliminados`);
+    if (archived) toast.success(archivedMessage(archived));
     if (failed.length) {
       toast.error(
         failed.length === 1
@@ -782,7 +794,8 @@ export function AnimalListView({ area = 'sale' }) {
         content={
           <>
             ¿Estás seguro de eliminar <strong>{deleteIds.length}</strong>{' '}
-            {deleteIds.length === 1 ? 'animal' : 'animales'}?
+            {deleteIds.length === 1 ? 'animal' : 'animales'}? Si alguno tiene ventas, se
+            archiva en vez de borrarse, para no perder esas ventas.
           </>
         }
         action={

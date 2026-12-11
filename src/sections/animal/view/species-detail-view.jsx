@@ -44,8 +44,8 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 import { useAuthContext } from 'src/auth/hooks';
 
-import { AnimalRow } from './animal-list-view';
 import { HusbandryPlanCard } from '../husbandry-plan-card';
+import { AnimalRow, archivedMessage } from './animal-list-view';
 import { purposeOf, displayImage, saleFormatLabel } from '../utils';
 import {
   STOCK,
@@ -133,9 +133,9 @@ export function SpeciesDetailView({ species, loading, error, onMutate }) {
     const { kind, id } = toDelete;
     try {
       if (kind === 'animal') {
-        await deleteAnimal(id);
+        const res = await deleteAnimal(id);
         await animalsMutate();
-        toast.success('Ejemplar eliminado');
+        toast.success(res?.archived ? archivedMessage(1) : 'Ejemplar eliminado');
       } else if (kind === 'morph') {
         await deleteMorph(id);
         await morphsMutate();

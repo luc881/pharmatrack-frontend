@@ -327,6 +327,17 @@ describe('Animales: Vendidos y bajas', () => {
     expect(screen.queryByRole('link', { name: /Registrar|Alta/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Poner en venta' })).toBeNull();
   });
+
+  it('los archivados (borrados con ventas) tienen su pestaña y no se borran otra vez', async () => {
+    mockApi([...ANIMALS, animal('A-1', 'sale', 'archived', { stock: 0 })]);
+    renderView('history');
+
+    await screen.findByRole('link', { name: 'S-1' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Archivados (1)' }));
+    expect(codes()).toEqual(['A-1']);
+    expect(screen.getByText('Archivado')).toBeInTheDocument();
+    expect(within(rowOf('A-1')).getByRole('checkbox')).toBeDisabled();
+  });
 });
 
 describe('Animales: por dónde se vende (canales)', () => {
@@ -636,5 +647,27 @@ describe('Animales: borrado', () => {
     expect(deleted).toBe(12);
     expect(maxInFlight).toBeLessThanOrEqual(5);
     expect(maxInFlight).toBeGreaterThan(1);
+  });
+
+  it('uno con ventas se archiva en vez de borrarse, y lo dice', async () => {
+    const two = [animal('X-1', 'sale'), animal('X-2', 'sale')];
+    mockApi(two, [
+      http.delete(`${API}/animals/:id`, ({ params }) =>
+        Number(params.id) === two[0].id
+          ? HttpResponse.json({ archived: true })
+          : new HttpResponse(null, { status: 204 })
+      ),
+    ]);
+    renderView();
+
+    await screen.findByRole('link', { name: 'X-1' });
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar (2)' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Eliminar' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Animal eliminado'));
+    expect(toast.success).toHaveBeenCalledWith(
+      '1 se archivó porque tiene ventas: está en Vendidos y bajas → Archivados'
+    );
   });
 });
