@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
@@ -176,7 +176,7 @@ export function ShippingDialog({ order, onClose, onUpdated }) {
   const address = order?.customer_address ?? {};
   // Envío suelto: la clave nace con el formulario, así dos clics en «Generar
   // guía» (o un reintento tras un error de red) no compran dos guías
-  const shipmentKey = useRef(
+  const [shipmentKey] = useState(() =>
     globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
   );
   const [note, setNote] = useState('');
@@ -285,7 +285,7 @@ export function ShippingDialog({ order, onClose, onUpdated }) {
       const data = { ...body(), carrier: chosen.carrier, service: chosen.service };
       const updated = await (order
         ? createOrderShippingLabel(order.id, data)
-        : createShipment({ ...data, idempotency_key: shipmentKey.current, note: note.trim() || null }));
+        : createShipment({ ...data, idempotency_key: shipmentKey, note: note.trim() || null }));
       toast.success(`Guía ${updated.tracking_number} generada`);
       await onUpdated(updated);
       onClose();

@@ -32,7 +32,9 @@ yarn fm:fix
 yarn fix:all
 ```
 
-Node ≥ 22.12.0 required. Prefer `yarn` over `npm`. In Claude Code's shells `yarn` is not on PATH: use `npx vitest run <file>`, `npx eslint <paths>`, `npx vite build`.
+Node ≥ 22.12.0 required. Prefer `yarn` over `npm`. In Claude Code's shells `yarn` is not on PATH: use `npx vitest run <file>`, `npx eslint <paths>`, `npx vite build` (and `npx yarn@1.22.22 install|upgrade`).
+
+`resolutions.vite` in `package.json` pins every copy of vite to the project's major: vitest accepts vite 6–8, and yarn 1 fails ("could not find a copy of vite to link") when it nests a second major under vitest. Move it together with `devDependencies.vite` when upgrading vite.
 
 ## Environment
 

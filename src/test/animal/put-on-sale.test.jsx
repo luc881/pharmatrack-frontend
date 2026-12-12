@@ -445,8 +445,8 @@ describe('Venta rápida: elegir qué se vende', () => {
     // ni pie de cría ni vendidos: no se pueden cobrar
     expect(dialog.queryByText(/B-1/)).toBeNull();
     expect(dialog.queryByText(/S-1/)).toBeNull();
-    expect(dialog.getByRole('checkbox', { name: 'Venta rápida: G-2 Tangerine' })).toBeChecked();
-    expect(dialog.getByRole('checkbox', { name: 'Venta rápida: G-1' })).not.toBeChecked();
+    expect(dialog.getByRole('switch', { name: 'Venta rápida: G-2 Tangerine' })).toBeChecked();
+    expect(dialog.getByRole('switch', { name: 'Venta rápida: G-1' })).not.toBeChecked();
   });
 
   it('se buscan por nombre científico y se marcan de uno en uno o toda la especie', async () => {
@@ -457,7 +457,7 @@ describe('Venta rápida: elegir qué se vende', () => {
 
     await user.type(dialog.getByLabelText('Buscar'), 'pseudocreobotra');
     expect(dialog.queryByText('Gecko leopardo')).toBeNull();
-    await user.click(dialog.getByRole('checkbox', { name: 'Venta rápida: M-1' }));
+    await user.click(dialog.getByRole('switch', { name: 'Venta rápida: M-1' }));
     await waitFor(() => expect(sent).toEqual([['PATCH', '/products/703/toggle-quick-sale', null]]));
 
     await user.clear(dialog.getByLabelText('Buscar'));

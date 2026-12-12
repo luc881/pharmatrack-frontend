@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { it, vi, expect, describe } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes, MemoryRouter } from 'react-router';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
@@ -101,7 +102,8 @@ describe('Formulario de animal: destino', () => {
     wrap(<AnimalCreateEditForm />, '/new');
 
     const picker = await screen.findByLabelText(/Especie y variedad/);
-    fireEvent.change(picker, { target: { value: 'tangerine' } });
+    await userEvent.clear(picker);
+    await userEvent.type(picker, 'tangerine');
     fireEvent.click(await screen.findByRole('option', { name: 'Tangerine' }));
     expect(picker).toHaveValue('Gecko leopardo (Eublepharis macularius) · Tangerine');
 
@@ -126,7 +128,8 @@ describe('Formulario de animal: destino', () => {
     expect(await screen.findByText(/Su especie está apagada en el sitio/)).toBeInTheDocument();
 
     const picker = screen.getByLabelText(/Especie y variedad/);
-    fireEvent.change(picker, { target: { value: 'tangerine' } });
+    await userEvent.clear(picker);
+    await userEvent.type(picker, 'tangerine');
     fireEvent.click(await screen.findByRole('option', { name: 'Tangerine' }));
     expect(await screen.findByText(/La variedad Tangerine está apagada en el sitio/)).toBeInTheDocument();
 
@@ -174,7 +177,8 @@ describe('Formulario de animal: destino', () => {
 
     // con variedad, las de la variedad
     const picker = screen.getByLabelText(/Especie y variedad/);
-    fireEvent.change(picker, { target: { value: 'tangerine' } });
+    await userEvent.clear(picker);
+    await userEvent.type(picker, 'tangerine');
     fireEvent.click(await screen.findByRole('option', { name: 'Tangerine' }));
     expect(await screen.findByText(/Heredadas de Gecko leopardo · Tangerine/)).toBeInTheDocument();
     expect(screen.getAllByAltText(/Foto heredada/)).toHaveLength(2);
