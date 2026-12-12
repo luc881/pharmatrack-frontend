@@ -138,8 +138,11 @@ export function ProductProvisionalView() {
                     </TextField>
                   </TableCell>
                   <TableCell align="right">{fCurrency(product.price_retail)}</TableCell>
-                  <TableCell align="right">{product.units_sold}</TableCell>
-                  <TableCell align="right">{fCurrency(product.amount) || '$0'}</TableCell>
+                  {/* Sin permiso de ver ventas el API no manda lo vendido */}
+                  <TableCell align="right">{product.units_sold ?? '—'}</TableCell>
+                  <TableCell align="right">
+                    {product.amount == null ? '—' : fCurrency(product.amount) || '$0'}
+                  </TableCell>
                   <TableCell align="right">
                     <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
                       <Button

@@ -128,6 +128,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - La pantalla **siempre** lee el catálogo guardado en el equipo y **siempre** cobra contra una cola local (IndexedDB, `quick-sale-store.js`); subir las ventas (`syncQueue` en `quick-sale-sync.js`) es un paso aparte que corre solo cuando hay red. No hay un camino «con internet» distinto.
 - El stock local no se guarda: es el del catálogo descargado menos las ventas del equipo que el servidor aún no registra (`usage` + `stockOf` en `quick-sale-math.js`).
 - Cada venta lleva su `idempotency_key`: reintentar la subida nunca duplica. Lo que el servidor rechaza queda «por revisar» en el equipo.
+- Una venta guardada en el equipo de hace más de 7 días solo la sube un admin (el API la rechaza a los demás y queda «por revisar»).
 - El cálculo del total (`quick-sale-math.js`) debe dar lo mismo que `build_sale_detail` + `recalc_sale_totals` del API.
 - Las fotos las guarda «Preparar» en el caché `quick-sale-images`; el service worker solo lo lee (no guarda las demás imágenes del dashboard).
 - Productos de último momento («+ Producto nuevo»): viven en `kv['provisionals']` con id `local:<client_key>`; `upload` los da de alta (`POST /products/provisional`, idempotente) antes de subir la venta y cambia el id local por el real. En el equipo que lo creó siempre se usa el id local, aunque el catálogo ya lo traiga. Se revisan en Productos → «Por revisar».
