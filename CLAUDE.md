@@ -113,7 +113,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 ## Animales — `src/sections/animal/`
 
 - Cada animal tiene un **producto gemelo** (`product_id`): es lo que entra a ventas, caja y venta rápida; su stock es el lote de ese producto.
-- Tres páginas en `animal-list-view.jsx` (`AREAS` + `FILTERS`): En venta / Pie de cría y crianza / Vendidos y bajas (pestañas Vendidos, Bajas, Archivados).
+- Tres páginas en `animal-list-view.jsx` (`AREAS` + `FILTERS`): En venta (abre en la pestaña «En la tienda»; aparte «Fuera de la tienda» = apagado o de grupo oculto, «Agotados» = cepas o paquetes en 0, y «Todo») / Pie de cría y crianza / Vendidos y bajas (pestañas Vendidos, Bajas, Archivados).
 - Estados (`STATUS_LABELS` en `utils.js`), ninguno se elige a mano salvo apartar: `available`, `reserved` (apartado), `sold` (lo pone la venta al llegar a 0), `deceased` (lo pone una baja en la bitácora), `archived` (lo pone «Eliminar» si el animal tiene ventas: stock 0, fuera de la venta y del sitio; el API responde `{ archived: true }` en vez de 204). `isClosedStatus` = vendido, muerto o archivado: no se edita ni se borra.
 - `consignor_id` = dueño (proveedor que consigna; null = propio): filtro «Dueño», lista de precios por vendedor y un ticket por dueño en la venta rápida.
 - Tienda en línea, todo desde «En venta»: un ejemplar sale si **su** «Mostrar en la tienda» (`show_public`) está prendido y su grupo no está oculto; nada más lo esconde. Las tarjetas del sitio salen solo de los ejemplares (una vendida queda «Agotado»): una especie sin ejemplares no se anuncia. `show_public` de especie y variedad ya no se usa (no hay switch); los grupos se ocultan en Especies y morphs.

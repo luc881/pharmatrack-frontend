@@ -126,10 +126,19 @@ export const archivedMessage = (n) =>
 
 const isLive = (animal) => animal.status === 'available' || animal.status === 'reserved';
 
+// Pestañas de En venta: lo que de verdad sale en la tienda en línea va
+// aparte de lo apagado (o de grupo oculto) y de lo agotado, para gestionarlo.
+// `hidden` = ids de grupos ocultos en el sitio.
+const isSaleSoldOut = (a) => isSoldOutBulk(a) || isEmptyBulk(a);
+const isOnShop = (a, hidden) => onSite(a) && !hidden?.has(a.species?.genus?.group?.id);
+
 // Qué ejemplares entran en cada filtro. Los de área (sale, breeding, history)
 // son el «Todo» de su página; una cepa o paquete en 0 solo se ve ahí, en gris.
 const FILTERS = {
   sale: (a) => (isLive(a) || isSoldOutBulk(a)) && purposeOf(a) === 'sale',
+  shop: (a, hidden) => isLive(a) && purposeOf(a) === 'sale' && !isSaleSoldOut(a) && isOnShop(a, hidden),
+  offsite: (a, hidden) => isLive(a) && purposeOf(a) === 'sale' && !isSaleSoldOut(a) && !isOnShop(a, hidden),
+  soldout: (a) => purposeOf(a) === 'sale' && isSaleSoldOut(a),
   breeding: (a) => isLive(a) && purposeOf(a) !== 'sale',
   breeder: (a) => isLive(a) && !isEmptyBulk(a) && purposeOf(a) === 'breeder',
   growing: (a) => isLive(a) && !isEmptyBulk(a) && purposeOf(a) === 'growing',
@@ -139,7 +148,15 @@ const FILTERS = {
   archived: (a) => a.status === 'archived',
 };
 
-const FILTER_LABELS = { ...PURPOSE_LABELS, sold: 'Vendidos', deceased: 'Bajas', archived: 'Archivados' };
+const FILTER_LABELS = {
+  ...PURPOSE_LABELS,
+  sold: 'Vendidos',
+  deceased: 'Bajas',
+  archived: 'Archivados',
+  shop: 'En la tienda',
+  offsite: 'Fuera de la tienda',
+  soldout: 'Agotados',
+};
 const FILTER_COLORS = { ...PURPOSE_COLORS, sold: 'text', deceased: 'error', archived: 'text' };
 
 // Las tres páginas de animales. Lo que se vende va aparte de lo que no: cada
@@ -150,7 +167,9 @@ const AREAS = {
   sale: {
     heading: 'En venta',
     intro: 'Lo que se vende: sale en el sitio, en el punto de venta y, si lo marcas, en la venta rápida.',
-    tabs: [],
+    // de inicio «En la tienda»: lo apagado, de grupo oculto o agotado va aparte
+    tabs: ['shop', 'offsite', 'soldout'],
+    firstTab: 'shop',
     purpose: 'sale',
     path: paths.dashboard.animal.root,
     emptyTitle: 'Todavía no hay nada en venta',
@@ -217,7 +236,7 @@ export function AnimalListView({ area = 'sale' }) {
   // variedad: se filtra aquí (el API filtra por especie)
   const [morphFilter, setMorphFilter] = useState(null);
   // filtro dentro de la página; el del área es «Todo»
-  const [destination, setDestination] = useState(area);
+  const [destination, setDestination] = useState(config.firstTab ?? area);
   // alta corta: null = cerrada; { species } = abierta (con o sin especie)
   // ids por borrar (selección de arriba o el botón de un bloque); null = cerrado
   const [toDelete, setToDelete] = useState(null);
@@ -273,23 +292,28 @@ export function AnimalListView({ area = 'sale' }) {
     const saleAvailable = animals
       .filter((a) => a.status === 'available' && purposeOf(a) === 'sale')
       .reduce((sum, a) => sum + animalUnits(a, a.species), 0);
+    // pestañas de En venta: en registros
+    const tab = (key) => animals.filter((a) => FILTERS[key](a, hiddenGroups)).length;
     return {
       ...byPurpose,
       sold,
       deceased,
       archived,
       saleAvailable,
+      shop: tab('shop'),
+      offsite: tab('offsite'),
+      soldout: tab('soldout'),
     };
-  }, [animals]);
+  }, [animals, hiddenGroups]);
 
   const visible = useMemo(
     () =>
       animals
-        .filter(FILTERS[destination])
+        .filter((a) => FILTERS[destination](a, hiddenGroups))
         .filter((a) => !morphFilter || a.morphs?.some((m) => m.id === morphFilter))
         .filter(CHANNELS.find((c) => c.value === channel).test)
         .filter(ownerTest(owner)),
-    [animals, destination, morphFilter, channel, owner]
+    [animals, destination, morphFilter, channel, owner, hiddenGroups]
   );
   const grouped = useMemo(() => groupBySpecies(visible), [visible]);
   // lista de precios: de todo lo de venta (no solo lo filtrado), por vendedor
@@ -635,7 +659,8 @@ export function AnimalListView({ area = 'sale' }) {
                 description={animalsError.message}
                 sx={{ py: 10 }}
               />
-            ) : groupFilter || genusFilter || speciesFilter || morphFilter || destination !== area ? (
+            ) : groupFilter || genusFilter || speciesFilter || morphFilter ||
+              (destination !== area && animals.some((a) => FILTERS[area](a))) ? (
               <EmptyContent title="Sin animales con esos filtros" sx={{ py: 10 }} />
             ) : (
               <EmptyContent

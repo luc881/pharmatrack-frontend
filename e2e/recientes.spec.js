@@ -187,6 +187,8 @@ test.describe('Animales en el sitio', () => {
     await api.put(`/animal-groups/${group.id}`, { show_public: false });
 
     await page.goto('/dashboard/animal');
+    // no sale en la tienda: va en la pestaña «Fuera de la tienda»
+    await page.getByRole('tab', { name: /^Fuera de la tienda/ }).click();
     await openSpecies(page, species.common_name);
     await expect(page.getByText('Tienda (grupo oculto)')).toBeVisible();
     await expect(

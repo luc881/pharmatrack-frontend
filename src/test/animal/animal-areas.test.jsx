@@ -109,6 +109,8 @@ function renderView(area = 'sale') {
 }
 
 const rowOf = (name) => screen.getByRole('link', { name }).closest('tr');
+// En venta abre en «En la tienda»; estas pruebas miran todo lo que está en venta
+const openTab = async (name) => fireEvent.click(await screen.findByRole('tab', { name }));
 const codes = () =>
   screen
     .getAllByRole('link')
@@ -129,8 +131,8 @@ describe('Animales: En venta', () => {
     expect(screen.getByText('3 en venta')).toBeInTheDocument();
     // pide documento y no tiene folio
     expect(screen.getByText('1 doc. pendiente')).toBeInTheDocument();
-    // una sola cosa aquí: no hay filtro por destino
-    expect(screen.queryByRole('tab')).toBeNull();
+    // abre en «En la tienda»; lo apagado y lo agotado tienen su pestaña
+    expect(screen.getByRole('tab', { name: 'En la tienda (3)', selected: true })).toBeInTheDocument();
   });
 
   it('el alta es la completa, ya como venta; no hay alta corta', async () => {
@@ -182,6 +184,7 @@ describe('Animales: En venta', () => {
       animal('S-9', 'sale', 'sold'),
     ]);
     renderView('sale');
+    await openTab('Agotados (1)');
 
     const row = (await screen.findByRole('link', { name: 'P-9' })).closest('tr');
     expect(within(row).getByText('Agotado')).toBeInTheDocument();
@@ -195,6 +198,44 @@ describe('Animales: En venta', () => {
     renderView('sale');
     expect(await screen.findByText('Todavía no hay nada en venta')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'B-9' })).toBeNull();
+  });
+});
+
+describe('Animales: pestañas de En venta', () => {
+  const SPLIT = () => [
+    animal('T-1', 'sale', 'available'),
+    animal('Q-1', 'sale', 'available', { show_public: false, quick_sale: true }),
+    animal('H-1', 'sale', 'available', { species_id: 2, species: ROACH, stock: 3 }),
+    animal('P-9', 'sale', 'sold', { stock: 0, species_id: 2, species: ROACH }),
+  ];
+  const hideInsects = () =>
+    server.use(
+      http.get(`${API}/animal-groups/tree`, () =>
+        HttpResponse.json([
+          { id: 1, name: 'Reptiles', show_public: true, children: [] },
+          { id: 2, name: 'Insectos', show_public: false, children: [] },
+        ])
+      )
+    );
+
+  it('de inicio solo lo que sale en la tienda; lo apagado, de grupo oculto o agotado, aparte', async () => {
+    mockApi(SPLIT());
+    hideInsects();
+    renderView('sale');
+
+    expect(await screen.findByRole('tab', { name: 'En la tienda (1)', selected: true })).toBeInTheDocument();
+    await waitFor(() => expect(codes()).toEqual(['T-1']));
+
+    expect(screen.queryByRole('link', { name: 'Dubia' })).toBeNull();
+
+    // apagado (Q-1, solo venta rápida) y de grupo oculto (H-1): dos especies, plegadas
+    fireEvent.click(await screen.findByRole('tab', { name: 'Fuera de la tienda (2)' }));
+    expect(await screen.findByRole('link', { name: 'Dubia' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gecko leopardo' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Agotados (1)' }));
+    await waitFor(() => expect(codes()).toEqual(['P-9']));
+    expect(screen.queryByRole('link', { name: 'Gecko leopardo' })).toBeNull();
   });
 });
 
@@ -337,6 +378,7 @@ describe('Animales: por dónde se vende (canales)', () => {
   it('cada ejemplar dice si está en la tienda, en la venta rápida o en las dos', async () => {
     mockApi(channels());
     renderView('sale');
+    await openTab('Todo');
     await screen.findByRole('link', { name: 'V-1' });
     expect(within(rowOf('V-1')).getByText('Tienda')).toBeInTheDocument();
     expect(within(rowOf('V-1')).queryByText('Venta rápida')).toBeNull();
@@ -353,6 +395,7 @@ describe('Animales: por dónde se vende (canales)', () => {
       )
     );
     renderView('sale');
+    await openTab('Todo');
     await screen.findByRole('link', { name: 'V-1' });
 
     expect(await within(rowOf('V-1')).findByText('Tienda (grupo oculto)')).toBeInTheDocument();
@@ -365,6 +408,7 @@ describe('Animales: por dónde se vende (canales)', () => {
     const user = userEvent.setup();
     mockApi(channels());
     renderView('sale');
+    await openTab('Todo');
     await screen.findByRole('link', { name: 'V-1' });
 
     await user.click(screen.getByLabelText('Dónde se vende'));
@@ -450,6 +494,7 @@ describe('Animales: «En la tienda» de la especie', () => {
       }),
     ]);
     renderView('sale');
+    await openTab('Todo');
     await screen.findByRole('link', { name: 'V-1' });
 
     const all = screen.getByRole('switch', { name: 'En la tienda: Gecko leopardo' });
