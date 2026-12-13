@@ -84,9 +84,9 @@ describe('TaxonDialog', () => {
       genus_id: 22,
       name: 'gardabagusi',
       variety_mode: 'named',
-      // nace sin anunciarse: el sitio lo decide «En venta»
-      show_public: false,
     });
+    // si sale en la tienda lo deciden sus ejemplares, no la especie
+    expect(calls[2][1]).not.toHaveProperty('show_public');
   });
 
   it('una especie de reptil se puede marcar como de genes combinables', async () => {
@@ -111,7 +111,7 @@ describe('TaxonDialog', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(sent).toMatchObject({ variety_mode: 'genes' });
-    // editar la especie no toca si se anuncia (eso vive en Animales → En venta)
+    // la especie ya no tiene switch del sitio: lo deciden sus ejemplares
     expect(sent).not.toHaveProperty('show_public');
     expect(screen.queryByRole('switch', { name: /sitio|Anunciar/i })).toBeNull();
   });

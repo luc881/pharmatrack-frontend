@@ -116,7 +116,7 @@ test.describe('Altas de especie y variedad', () => {
     expect(roots).toContain(name.toLowerCase());
   });
 
-  test('especie nueva: nace sin anunciarse (eso se decide en En venta)', async ({ page, seed, api }) => {
+  test('especie nueva desde su página', async ({ page, seed, api }) => {
     const { genus } = await seed.species();
     const name = unique('caffrorum');
 
@@ -131,7 +131,7 @@ test.describe('Altas de especie y variedad', () => {
     await expect(page).toHaveURL(/\/dashboard\/animal\/taxonomy/);
     const { data } = await api.get(`/species?genus_id=${genus.id}`);
     const created = data.find((s) => s.name.toLowerCase().includes(name.split(' ').pop()));
-    expect(created).toMatchObject({ show_public: false });
+    expect(created).toBeTruthy();
   });
 
   test('variedad nueva desde la liga de su especie', async ({ page, seed, api }) => {
@@ -189,47 +189,6 @@ test.describe('En venta', () => {
     const animal = await seed.animal(species.id, { quick_sale: true });
     const quick = await api.get('/products/quick-sale');
     expect(quick.find((i) => i.id === animal.product_id).image).toBe(PHOTO);
-  });
-
-  test('un ejemplar marcado sale aunque su especie no se anuncie', async ({ page, seed, api }) => {
-    const { species, morphs } = await seed.species({
-      common: unique('Isópodo'),
-      morphs: [unique('Glacier')],
-    });
-    const nominal = await seed.animal(species.id);
-    const variety = await seed.animal(species.id, { morphIds: [morphs[0].id] });
-
-    await page.goto('/dashboard/animal');
-    await openSpecies(page, species.common_name);
-    await page
-      .getByRole('switch', { name: `Anunciar aunque se agote: ${species.common_name} · Nominal` })
-      .click();
-    await expect
-      .poll(async () => (await api.get(`/species/${species.id}`)).show_public)
-      .toBe(false);
-
-    const ids = (await api.publicGet(`/public/animals?species_id=${species.id}`)).data.map(
-      (a) => a.id
-    );
-    expect(ids.sort()).toEqual([nominal.id, variety.id].sort());
-  });
-
-  test('una especie anunciada sin nada en venta se ve y se apaga desde En venta', async ({
-    page,
-    seed,
-    api,
-  }) => {
-    const { species } = await seed.species({ common: unique('Milpiés') });
-    await api.put(`/species/${species.id}`, { show_public: true });
-
-    await page.goto('/dashboard/animal');
-    const section = page.getByRole('region', { name: 'Se anuncian sin ejemplares en venta' });
-    await section
-      .getByRole('switch', { name: `Anunciar aunque se agote: ${species.common_name}` })
-      .click();
-    await expect
-      .poll(async () => (await api.get(`/species/${species.id}`)).show_public)
-      .toBe(false);
   });
 
   test('se marcan varios para la venta rápida de una vez y se filtra por canal', async ({

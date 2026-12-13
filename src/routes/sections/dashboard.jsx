@@ -415,10 +415,10 @@ export const dashboardRoutes = [
           { path: 'media',    element: guard(P.siteUpdate, <SiteMediaPage />) },
           { path: 'links',    element: guard(P.siteUpdate, <SiteLinksPage />) },
           // La visibilidad en el sitio ahora se maneja junto a cada cosa:
-          // productos en su lista y animales en Taxonomía → Especies. Las rutas
-          // viejas redirigen ahí ya filtradas, para no romper enlaces guardados.
+          // productos en su lista y animales en Animales → En venta. Las rutas
+          // viejas redirigen ahí, para no romper enlaces guardados.
           { path: 'products', element: <Navigate to={`${paths.dashboard.product.root}?web=true`} replace /> },
-          { path: 'animals',  element: <Navigate to={`${paths.dashboard.animal.taxonomy}?tab=species&web=online`} replace /> },
+          { path: 'animals',  element: <Navigate to={paths.dashboard.animal.root} replace /> },
         ],
       },
 

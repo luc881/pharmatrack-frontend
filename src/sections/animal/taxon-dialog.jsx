@@ -390,8 +390,6 @@ export function TaxonDialog({
           name: speciesName(),
           common_name: form.common_name || null,
           variety_mode: form.variety_mode,
-          // si se anuncia lo decide Animales → En venta; nace sin anunciarse
-          ...(isEdit ? {} : { show_public: false }),
           // ficha de cuidados que muestra el sitio público
           description: form.description || null,
           origin: form.origin || null,
@@ -408,7 +406,6 @@ export function TaxonDialog({
         morphs: {
           species_id: Number(form.species_id),
           name: quoteMorph(form.name),
-          ...(isEdit ? {} : { show_public: false }),
           description: form.description || null,
           photos: form.photos,
         },

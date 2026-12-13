@@ -228,52 +228,11 @@ describe('Animales: si se ve en el sitio', () => {
     return HttpResponse.json({ id: Number(params.id) });
   };
 
-  it('«Anunciar aunque se agote» va por la nominal y por cada variedad', async () => {
-    const user = userEvent.setup();
-    sent.length = 0;
-    mockApi(ANIMALS, [
-      http.put(`${API}/species/:id`, record('species')),
-      http.put(`${API}/morphs/:id`, record('morph')),
-    ]);
-    renderView('sale');
-    await screen.findByRole('link', { name: 'V-1' });
-
-    const nominal = screen.getByRole('switch', { name: 'Anunciar aunque se agote: Gecko leopardo · Nominal' });
-    expect(nominal).toBeChecked();
-    await user.click(nominal);
-    await waitFor(() => expect(sent).toEqual([['species', 1, { show_public: false }]]));
-
-    await user.click(
-      screen.getByRole('switch', { name: 'Anunciar aunque se agote: Gecko leopardo · Tangerine' })
-    );
-    await waitFor(() => expect(sent.at(-1)).toEqual(['morph', 5, { show_public: false }]));
-  });
-
-  it('lo que se anuncia sin ejemplares en venta también está aquí, para apagarlo', async () => {
-    const user = userEvent.setup();
-    sent.length = 0;
-    const SILK = { ...ROACH, id: 3, common_name: 'Gusano de seda', show_public: false };
-    mockApi(ANIMALS, [
-      http.get(`${API}/species`, () => HttpResponse.json(page([GECKO, ROACH, SILK]))),
-      http.put(`${API}/species/:id`, record('species')),
-    ]);
-    renderView('sale');
-    await screen.findByRole('link', { name: 'V-1' });
-
-    const section = within(screen.getByRole('region', { name: 'Se anuncian sin ejemplares en venta' }));
-    // Dubia no tiene nada en venta pero se anuncia; la seda no se anuncia; el gecko está arriba
-    const dubia = section.getByRole('switch', { name: 'Anunciar aunque se agote: Dubia' });
-    expect(dubia).toBeChecked();
-    expect(section.queryByText(/Gusano de seda|Gecko leopardo/)).toBeNull();
-    await user.click(dubia);
-    await waitFor(() => expect(sent).toEqual([['species', 2, { show_public: false }]]));
-  });
-
   it('Pie de cría no anuncia nada: no hay interruptor del sitio', async () => {
     mockApi();
     renderView('breeding');
     await screen.findByRole('link', { name: 'B-1' });
-    expect(screen.queryByRole('switch', { name: /En la tienda|Anunciar/ })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /En la tienda/ })).toBeNull();
   });
 });
 
@@ -384,22 +343,6 @@ describe('Animales: por dónde se vende (canales)', () => {
     expect(within(rowOf('V-2')).getByText('Tienda')).toBeInTheDocument();
     expect(within(rowOf('V-2')).getByText('Venta rápida')).toBeInTheDocument();
     expect(within(rowOf('V-3')).queryByText('Tienda')).toBeNull();
-  });
-
-  it('marcado para la tienda sale aunque su especie o su variedad no se anuncien', async () => {
-    mockApi(channels());
-    server.use(
-      http.get(`${API}/species`, () =>
-        HttpResponse.json(page([{ ...GECKO, show_public: false }, ROACH]))
-      ),
-      http.get(`${API}/morphs`, () => HttpResponse.json(page([{ ...TANGERINE, show_public: false }])))
-    );
-    renderView('sale');
-    await screen.findByRole('link', { name: 'V-1' });
-
-    expect(within(rowOf('V-1')).getByText('Tienda')).toBeInTheDocument();
-    expect(within(rowOf('V-2')).getByText('Tienda')).toBeInTheDocument();
-    expect(screen.queryByText(/no se ve/)).toBeNull();
   });
 
   it('con su grupo oculto lo dice en el ejemplar y en la especie', async () => {

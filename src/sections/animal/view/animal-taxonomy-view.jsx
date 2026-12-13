@@ -142,10 +142,6 @@ const TABS = [
 // Valores admitidos en la URL (?tab= y ?ft=): cualquier otra cosa se ignora,
 // así una URL manipulada cae en el estado por defecto en vez de romper la vista.
 const TAB_VALUES = ['groups', 'genera', 'species'];
-// Filtro "¿se ve en el sitio?" de la pestaña Especies (?web=online|offline).
-// Antes vivía en una pantalla aparte (Sitio web → Animales); ahora la
-// visibilidad se maneja aquí mismo, junto al resto de la especie.
-const WEB_VALUES = ['online', 'offline'];
 const FILTER_TYPES = ['group', 'genus', 'species'];
 
 // Columnas ocultas de entrada. Se vuelven a mostrar desde el botón "Columnas"
@@ -213,13 +209,9 @@ export function AnimalTaxonomyView() {
 
   // Escribe pestaña + filtro en la URL. Por defecto empuja una entrada de
   // historial, así "atrás" también deshace el último drill-down.
-  const webParam = searchParams.get('web');
-  const webFilter = WEB_VALUES.includes(webParam) ? webParam : 'all';
-
-  const goTo = (tab, nextFilter, { replace = false, web = webFilter } = {}) => {
+  const goTo = (tab, nextFilter, { replace = false } = {}) => {
     const next = new URLSearchParams();
     if (tab && tab !== 'groups') next.set('tab', tab);
-    if (web !== 'all') next.set('web', web);
     if (nextFilter) {
       next.set('ft', nextFilter.type);
       next.set('fid', String(nextFilter.id));
@@ -334,24 +326,6 @@ export function AnimalTaxonomyView() {
   const speciesById = Object.fromEntries(allSpecies.map((s) => [s.id, s]));
   const generaById = Object.fromEntries(genera.map((g) => [g.id, g]));
 
-  // ¿Se ve en el sitio? Mismas reglas que el backend del catálogo público:
-  // un grupo oculto esconde TODO su subárbol (se recorren ancestros, no solo
-  // el grupo inmediato), y un morph de una especie oculta tampoco se ve.
-  const groupsById = Object.fromEntries(groupsFlat.map((g) => [g.id, g]));
-  const hiddenGroupIds = new Set(
-    groupsFlat
-      .filter((g) => g.show_public === false || g.ancestors.some((id) => groupsById[id]?.show_public === false))
-      .map((g) => g.id)
-  );
-  // Motivo heredado (no su propio switch) por el que la fila no se ve
-  const webReason = (row) => {
-    const sp = row.__kind === 'morph' ? speciesById[row.__speciesId] : row;
-    const groupId = generaById[sp?.genus_id]?.group?.id ?? sp?.genus?.group?.id;
-    if (groupId != null && hiddenGroupIds.has(groupId)) return 'Grupo oculto';
-    return null;
-  };
-  const visibleOnSite = (row) => !webReason(row) && row.show_public !== false;
-
   // Morphs agrupados por especie: alimenta el contador del acordeón y las filas
   const morphsBySpecies = useMemo(() => {
     const map = {};
@@ -375,7 +349,7 @@ export function AnimalTaxonomyView() {
   // Texto del buscador de la tabla: con algo escrito van todas las variedades
   // (si no, «glacier» no encontraría nada con la especie plegada)
   const [search, setSearch] = useState('');
-  const showAllMorphs = webFilter !== 'all' || search.trim() !== '';
+  const showAllMorphs = search.trim() !== '';
 
   const speciesTree = useMemo(
     () => buildSpeciesTree(allSpecies, morphsBySpecies, { expanded, showAll: showAllMorphs }),
@@ -426,7 +400,6 @@ export function AnimalTaxonomyView() {
       // Los morphs siguen a su especie: se filtra por la especie en ambos casos.
       const sp = row.__kind === 'morph' ? speciesById[row.__speciesId] : row;
       if (!sp) return false;
-      if (webFilter !== 'all' && visibleOnSite(row) !== (webFilter === 'online')) return false;
       if (!filter) return true;
       if (filter.type === 'group') return groupIdSet.has(generaById[sp.genus_id]?.group?.id);
       if (filter.type === 'genus') return sp.genus_id === filter.id;

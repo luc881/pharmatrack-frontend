@@ -114,24 +114,6 @@ describe('Formulario de animal: destino', () => {
     expect(body.sent).toMatchObject({ species_id: 1, morph_ids: [5], price: 700 });
   });
 
-  it('una variedad o especie que no se anuncia no estorba: marcado, sale en la tienda', async () => {
-    mockApi();
-    server.use(
-      http.get(`${API}/species`, () => HttpResponse.json(page([{ ...GECKO, show_public: false }]))),
-      http.get(`${API}/morphs`, () =>
-        HttpResponse.json(page([{ id: 5, name: 'Tangerine', species_id: 1, show_public: false }]))
-      )
-    );
-    wrap(<AnimalCreateEditForm />, '/new?species_id=1&purpose=sale');
-
-    const picker = await screen.findByLabelText(/Especie y variedad/);
-    await userEvent.clear(picker);
-    await userEvent.type(picker, 'tangerine');
-    fireEvent.click(await screen.findByRole('option', { name: 'Tangerine' }));
-    expect(screen.getByRole('checkbox', { name: /Mostrar en la tienda/ })).toBeChecked();
-    expect(screen.queryByText(/apagad|no sale en la tienda/)).toBeNull();
-  });
-
   it('en venta decide si va a la venta rápida y si se ve en el sitio', async () => {
     const body = {};
     mockApi([capture('post', '/animals', body)]);
