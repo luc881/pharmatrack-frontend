@@ -305,7 +305,7 @@ export function PutOnSaleDialog({ initialSpecies = null, animals: given, onClose
             control={
               <Checkbox checked={showOnSite} onChange={(e) => setShowOnSite(e.target.checked)} />
             }
-            label="Mostrar también en el sitio"
+            label="Mostrar también en la tienda"
           />
         </Stack>
       </DialogContent>

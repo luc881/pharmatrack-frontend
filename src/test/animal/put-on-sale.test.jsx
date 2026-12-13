@@ -279,7 +279,7 @@ describe('Poner en venta (alta corta)', () => {
       <PutOnSaleDialog initialSpecies={ROACH} animals={[existing]} onClose={() => {}} onDone={() => {}} />
     );
     const dialog = within(await screen.findByRole('dialog'));
-    await user.click(dialog.getByRole('checkbox', { name: /Mostrar también en el sitio/ }));
+    await user.click(dialog.getByRole('checkbox', { name: /Mostrar también en la tienda/ }));
     await user.click(dialog.getByRole('button', { name: 'Poner en venta' }));
 
     await waitFor(() => expect(sent).toHaveLength(2));
@@ -365,7 +365,7 @@ describe('Poner en venta (alta corta)', () => {
     const user = userEvent.setup();
     wrap(<PutOnSaleDialog initialSpecies={GECKO} onClose={() => {}} onDone={() => {}} />);
     const dialog = within(await screen.findByRole('dialog'));
-    const site = dialog.getByRole('checkbox', { name: /Mostrar también en el sitio/ });
+    const site = dialog.getByRole('checkbox', { name: /Mostrar también en la tienda/ });
     expect(site).not.toBeChecked();
     await user.click(site);
     await user.type(dialog.getByLabelText('Precio de venta'), '900');

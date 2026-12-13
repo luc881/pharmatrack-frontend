@@ -114,7 +114,7 @@ describe('Formulario de animal: destino', () => {
     expect(body.sent).toMatchObject({ species_id: 1, morph_ids: [5], price: 700 });
   });
 
-  it('avisa si su variedad o su especie está apagada en el sitio, aunque esté marcado', async () => {
+  it('una variedad o especie que no se anuncia no estorba: marcado, sale en la tienda', async () => {
     mockApi();
     server.use(
       http.get(`${API}/species`, () => HttpResponse.json(page([{ ...GECKO, show_public: false }]))),
@@ -124,18 +124,12 @@ describe('Formulario de animal: destino', () => {
     );
     wrap(<AnimalCreateEditForm />, '/new?species_id=1&purpose=sale');
 
-    // nominal: depende de la especie
-    expect(await screen.findByText(/Su especie está apagada en el sitio/)).toBeInTheDocument();
-
-    const picker = screen.getByLabelText(/Especie y variedad/);
+    const picker = await screen.findByLabelText(/Especie y variedad/);
     await userEvent.clear(picker);
     await userEvent.type(picker, 'tangerine');
     fireEvent.click(await screen.findByRole('option', { name: 'Tangerine' }));
-    expect(await screen.findByText(/La variedad Tangerine está apagada en el sitio/)).toBeInTheDocument();
-
-    // sin marcar no hay nada que avisar
-    fireEvent.click(screen.getByRole('checkbox', { name: /Mostrar en el sitio/ }));
-    expect(screen.queryByText(/está apagada en el sitio/)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Mostrar en la tienda/ })).toBeChecked();
+    expect(screen.queryByText(/apagad|no sale en la tienda/)).toBeNull();
   });
 
   it('en venta decide si va a la venta rápida y si se ve en el sitio', async () => {
@@ -143,7 +137,7 @@ describe('Formulario de animal: destino', () => {
     mockApi([capture('post', '/animals', body)]);
     wrap(<AnimalCreateEditForm />, '/new?species_id=1&purpose=sale');
 
-    const site = await screen.findByRole('checkbox', { name: /Mostrar en el sitio/ });
+    const site = await screen.findByRole('checkbox', { name: /Mostrar en la tienda/ });
     expect(site).toBeChecked();
     const quick = screen.getByRole('checkbox', { name: /También en la venta rápida/ });
     expect(quick).not.toBeChecked();

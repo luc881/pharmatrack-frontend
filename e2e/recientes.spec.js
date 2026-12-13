@@ -2,7 +2,7 @@ import { test, unique, expect } from './fixtures';
 
 // ----------------------------------------------------------------------
 // Lo más reciente: un ticket por dueño (productos y animales de otro
-// expositor), proveedores con datos de ticket, «Tienda (no se ve)», fichas
+// expositor), proveedores con datos de ticket, «Tienda (grupo oculto)», fichas
 // (buscar, filtrar, fotos por sección), avatares sin dominio y Links y eventos.
 // ----------------------------------------------------------------------
 
@@ -179,20 +179,17 @@ test.describe('Un ticket por dueño', () => {
 });
 
 test.describe('Animales en el sitio', () => {
-  test('marcado para la tienda pero con su especie apagada, dice que no se ve', async ({
-    page,
-    seed,
-    api,
-  }) => {
-    const { species } = await seed.species({ common: unique('Isópodo') });
+  test('marcado para la tienda pero con su grupo oculto, lo dice', async ({ page, seed, api }) => {
+    const { group, species } = await seed.species({ common: unique('Isópodo') });
     await seed.animal(species.id);
-    await api.put(`/species/${species.id}`, { show_public: false });
+    await api.put(`/animal-groups/${group.id}`, { show_public: false });
 
     await page.goto('/dashboard/animal');
     await openSpecies(page, species.common_name);
-    const label = page.getByText('Tienda (no se ve)');
-    await expect(label).toBeVisible();
-    await expect(label).toHaveAttribute('title', 'Su especie está apagada en el sitio');
+    await expect(page.getByText('Tienda (grupo oculto)')).toBeVisible();
+    await expect(
+      page.getByText('Su grupo está oculto: nada de esta especie sale en la tienda.')
+    ).toBeVisible();
   });
 });
 

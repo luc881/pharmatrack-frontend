@@ -190,7 +190,7 @@ test.describe('En venta', () => {
     expect(quick.find((i) => i.id === animal.product_id).image).toBe(PHOTO);
   });
 
-  test('la nominal y la variedad se anuncian por separado', async ({ page, seed, api }) => {
+  test('un ejemplar marcado sale aunque su especie no se anuncie', async ({ page, seed, api }) => {
     const { species, morphs } = await seed.species({
       common: unique('Isópodo'),
       morphs: [unique('Glacier')],
@@ -199,8 +199,9 @@ test.describe('En venta', () => {
     const variety = await seed.animal(species.id, { morphIds: [morphs[0].id] });
 
     await page.goto('/dashboard/animal');
+    await openSpecies(page, species.common_name);
     await page
-      .getByRole('switch', { name: `Especie en el sitio: ${species.common_name}` })
+      .getByRole('switch', { name: `Anunciar aunque se agote: ${species.common_name} · Nominal` })
       .click();
     await expect
       .poll(async () => (await api.get(`/species/${species.id}`)).show_public)
@@ -209,8 +210,25 @@ test.describe('En venta', () => {
     const ids = (await api.publicGet(`/public/animals?species_id=${species.id}`)).data.map(
       (a) => a.id
     );
-    expect(ids).toEqual([variety.id]);
-    expect(ids).not.toContain(nominal.id);
+    expect(ids.sort()).toEqual([nominal.id, variety.id].sort());
+  });
+
+  test('una especie anunciada sin nada en venta se ve y se apaga desde En venta', async ({
+    page,
+    seed,
+    api,
+  }) => {
+    const { species } = await seed.species({ common: unique('Milpiés') });
+    await api.put(`/species/${species.id}`, { show_public: true });
+
+    await page.goto('/dashboard/animal');
+    const section = page.getByRole('region', { name: 'Se anuncian sin ejemplares en venta' });
+    await section
+      .getByRole('switch', { name: `Anunciar aunque se agote: ${species.common_name}` })
+      .click();
+    await expect
+      .poll(async () => (await api.get(`/species/${species.id}`)).show_public)
+      .toBe(false);
   });
 
   test('se marcan varios para la venta rápida de una vez y se filtra por canal', async ({

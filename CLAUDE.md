@@ -116,6 +116,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - Tres páginas en `animal-list-view.jsx` (`AREAS` + `FILTERS`): En venta / Pie de cría y crianza / Vendidos y bajas (pestañas Vendidos, Bajas, Archivados).
 - Estados (`STATUS_LABELS` en `utils.js`), ninguno se elige a mano salvo apartar: `available`, `reserved` (apartado), `sold` (lo pone la venta al llegar a 0), `deceased` (lo pone una baja en la bitácora), `archived` (lo pone «Eliminar» si el animal tiene ventas: stock 0, fuera de la venta y del sitio; el API responde `{ archived: true }` en vez de 204). `isClosedStatus` = vendido, muerto o archivado: no se edita ni se borra.
 - `consignor_id` = dueño (proveedor que consigna; null = propio): filtro «Dueño», lista de precios por vendedor y un ticket por dueño en la venta rápida.
+- Tienda en línea, todo desde «En venta»: un ejemplar sale si **su** «Mostrar en la tienda» (`show_public`) está prendido (y su grupo no está oculto); nada más lo esconde. `show_public` de especie y variedad es «Anunciar aunque se agote»: solo deja su tarjeta como «Agotado» cuando no hay ejemplares. Se prende y apaga solo en «En venta» (dentro de cada especie, o en «Se anuncian sin ejemplares en venta» para las que no tienen nada en venta); el diálogo de especie/variedad ya no lo muestra y crea con `show_public: false`. Los grupos se ocultan en Especies y morphs.
 
 ## Fechas e imágenes
 

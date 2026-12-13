@@ -84,6 +84,8 @@ describe('TaxonDialog', () => {
       genus_id: 22,
       name: 'gardabagusi',
       variety_mode: 'named',
+      // nace sin anunciarse: el sitio lo decide «En venta»
+      show_public: false,
     });
   });
 
@@ -108,7 +110,10 @@ describe('TaxonDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(sent).toMatchObject({ variety_mode: 'genes', show_public: true });
+    expect(sent).toMatchObject({ variety_mode: 'genes' });
+    // editar la especie no toca si se anuncia (eso vive en Animales → En venta)
+    expect(sent).not.toHaveProperty('show_public');
+    expect(screen.queryByRole('switch', { name: /sitio|Anunciar/i })).toBeNull();
   });
 
   it('un grupo se mueve a un grupo padre nuevo creado ahí mismo', async () => {

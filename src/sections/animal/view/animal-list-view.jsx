@@ -75,7 +75,6 @@ import {
   SEX_LABELS,
   statusLabel,
   animalUnits,
-  siteBlocker,
   displayImage,
   speciesLabel,
   STATUS_COLORS,
@@ -329,6 +328,28 @@ export function AnimalListView({ area = 'sale' }) {
     [animals, destination, morphFilter, channel, owner]
   );
   const grouped = useMemo(() => groupBySpecies(visible), [visible]);
+  // Tarjetas que el sitio anuncia («Agotado») de especies sin nada en venta:
+  // no tienen fila arriba, así que se listan aparte para poder apagarlas aquí.
+  // ponytail: solo sin filtros de grupo/género/especie (la lista llega filtrada
+  // del servidor); filtrar también esta lista si hace falta
+  const announcedEmpty = useMemo(() => {
+    if (area !== 'sale' || groupFilter || genusFilter || speciesFilter) return [];
+    const onSale = new Set(animals.filter(FILTERS.sale).map((a) => a.species?.id));
+    return allSpecies
+      .filter((sp) => !onSale.has(sp.id) && !hiddenGroups.has(sp.genus?.group?.id))
+      .flatMap((sp) => {
+        const name = sp.common_name ?? [sp.genus?.name, sp.name].filter(Boolean).join(' ');
+        const varieties = sp.variety_mode === 'genes' ? [] : site.morphsOf(sp.id);
+        return [
+          ...(sp.show_public !== false
+            ? [{ kind: 'species', id: sp.id, label: varieties.length ? `${name} · Nominal` : name }]
+            : []),
+          ...varieties
+            .filter((m) => m.show_public !== false)
+            .map((m) => ({ kind: 'morph', id: m.id, label: `${name} · ${m.name}` })),
+        ];
+      });
+  }, [area, groupFilter, genusFilter, speciesFilter, animals, allSpecies, hiddenGroups, site]);
   // lista de precios: de todo lo de venta (no solo lo filtrado), por vendedor
   const priceSections = useMemo(
     () =>
@@ -717,7 +738,7 @@ export function AnimalListView({ area = 'sale' }) {
                       <TableCell>Cantidad</TableCell>
                       <TableCell>Precio</TableCell>
                       <TableCell>Formato</TableCell>
-                      {area === 'sale' && <TableCell>En el sitio</TableCell>}
+                      {area === 'sale' && <TableCell>En la tienda</TableCell>}
                       <TableCell align="right"> </TableCell>
                     </TableRow>
                   </TableHead>
@@ -751,6 +772,29 @@ export function AnimalListView({ area = 'sale' }) {
             </Scrollbar>
           )}
         </Card>
+
+        {announcedEmpty.length > 0 && (
+          <Card component="section" aria-label="Se anuncian sin ejemplares en venta" sx={{ mt: 3, p: 2.5 }}>
+            <Typography variant="subtitle1">Se anuncian sin ejemplares en venta</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
+              Salen en la tienda como «Agotado» aunque no tengas nada en venta. Apágalas si ya no
+              quieres anunciarlas.
+            </Typography>
+            <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
+              {announcedEmpty.map((card) => (
+                <Stack key={`${card.kind}-${card.id}`} direction="row" sx={{ alignItems: 'center' }}>
+                  <OnSiteSwitch
+                    ariaLabel={`Anunciar aunque se agote: ${card.label}`}
+                    checked
+                    disabled={card.kind === 'morph' ? !canUpdateMorphs : !canUpdateSpecies}
+                    onChange={(value) => setOnSite(card.kind, card.id, value)}
+                  />
+                  <Typography variant="body2">{card.label}</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          </Card>
+        )}
       </DashboardContent>
 
       {discountOpen && (
@@ -839,27 +883,17 @@ function speciesChips(species, animals) {
   return chips;
 }
 
-// Interruptor «En el sitio». Si un grupo o la especie lo esconden de todos
-// modos, se dice por qué (el propio no basta). label: qué prende («Especie»,
-// «Ejemplares»), escrito al lado; note: texto chico debajo (p. ej. «1 de 3»).
-function OnSiteSwitch({ name, label, note, checked, reason, disabled, onChange }) {
-  const control = (
+// Interruptor de la tienda. label: texto al lado; note: texto chico debajo
+// (p. ej. «1 de 3 ejemplares»); ariaLabel: qué prende y de quién.
+function OnSiteSwitch({ ariaLabel, label, note, checked, disabled, onChange }) {
+  const wrapped = (
     <Switch
       size="small"
       checked={checked}
-      disabled={disabled || Boolean(reason)}
+      disabled={disabled}
       onChange={(event) => onChange(event.target.checked)}
-      slotProps={{
-        input: { role: 'switch', 'aria-label': `${label ? `${label} en el sitio` : 'En el sitio'}: ${name}` },
-      }}
+      slotProps={{ input: { role: 'switch', 'aria-label': ariaLabel } }}
     />
-  );
-  const wrapped = reason ? (
-    <Tooltip title={`${reason}: se esconde aunque esté prendido`}>
-      <span>{control}</span>
-    </Tooltip>
-  ) : (
-    control
   );
   if (!label) return wrapped;
   return (
@@ -939,23 +973,12 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
   }, [animals]);
   const columns = 7 + (canSelect ? 1 : 0) + (isBulk ? 1 : 0);
 
-  // La especie prendida no basta: la tienda solo la muestra si algún ejemplar
-  // en venta está marcado (y su variedad, si tiene, también está prendida)
+  // Lo que sale en la tienda lo decide cada ejemplar («Mostrar en la tienda»);
+  // la especie y sus variedades solo deciden si su tarjeta se anuncia cuando
+  // no hay ejemplares (sale como «Agotado»). Un grupo oculto esconde todo.
   const speciesOn = site?.species[species.id]?.show_public !== false;
-  const groupHidden = site?.hiddenGroups.has(species.genus?.group?.id);
-  const morphOn = (m) => site?.morphsOf(species.id).find((x) => x.id === m.id)?.show_public !== false;
-  const noneOnSite =
-    site &&
-    speciesOn &&
-    !groupHidden &&
-    !animals.some(
-      (a) =>
-        purposeOf(a) === 'sale' &&
-        a.status === 'available' &&
-        a.show_public !== false &&
-        Number(a.stock ?? 1) > 0 &&
-        (a.morphs ?? []).every(morphOn)
-    );
+  const groupHidden = Boolean(site?.hiddenGroups.has(species.genus?.group?.id));
+  const namedVarieties = site && species.variety_mode !== 'genes' ? site.morphsOf(species.id) : [];
 
   return (
     <>
@@ -1027,25 +1050,12 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
 
         {site && (
           <TableCell onClick={(event) => event.stopPropagation()}>
-            {/* dos llaves: la especie en el catálogo y sus ejemplares en venta */}
-            <Tooltip title="La especie en el catálogo de la tienda" placement="left">
+            <Tooltip title="«Mostrar en la tienda» de todos sus ejemplares en venta" placement="left">
               <span>
                 <OnSiteSwitch
-                  name={speciesName}
-                  label="Especie"
-                  checked={speciesOn}
-                  reason={groupHidden ? 'Grupo oculto' : null}
-                  disabled={!canSite.species}
-                  onChange={(value) => onSetOnSite('species', species.id, value)}
-                />
-              </span>
-            </Tooltip>
-            <Tooltip title="«Mostrar en el sitio» de todos sus ejemplares en venta" placement="left">
-              <span>
-                <OnSiteSwitch
-                  name={speciesName}
-                  label="Ejemplares"
-                  note={`${markedOnSite} de ${liveForSale.length}`}
+                  ariaLabel={`En la tienda: ${speciesName}`}
+                  label="En la tienda"
+                  note={`${markedOnSite} de ${plural(liveForSale.length, 'ejemplar', 'ejemplares')}`}
                   checked={liveForSale.length > 0 && markedOnSite === liveForSale.length}
                   disabled={!canUpdate || !liveForSale.length}
                   onChange={(value) =>
@@ -1057,13 +1067,13 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
                 />
               </span>
             </Tooltip>
-            {noneOnSite && (
+            {groupHidden && (
               <Typography
                 variant="caption"
                 component="div"
-                sx={{ color: 'warning.main', lineHeight: 1.3, maxWidth: 130 }}
+                sx={{ color: 'warning.main', lineHeight: 1.3, maxWidth: 160 }}
               >
-                No se ve: ningún ejemplar marcado
+                Su grupo está oculto: nada de esta especie sale en la tienda.
               </Typography>
             )}
           </TableCell>
@@ -1116,24 +1126,28 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
       <TableRow>
         <TableCell colSpan={site ? 8 : 7} sx={{ py: 0 }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
-            {site && site.morphsOf(species.id).length > 0 && (
+            {site && (
               <Stack
                 direction="row"
                 sx={{ mt: 1, px: 1, gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}
               >
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Variedades en el sitio:
-                </Typography>
-                {site.morphsOf(species.id).map((morph) => (
-                  <Stack key={morph.id} direction="row" sx={{ alignItems: 'center' }}>
+                <Tooltip title="Su tarjeta sigue en la tienda como «Agotado» cuando no hay ejemplares en venta. Los ejemplares marcados «Mostrar en la tienda» salen siempre.">
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    Anunciar aunque se agote:
+                  </Typography>
+                </Tooltip>
+                {[
+                  { kind: 'species', id: species.id, name: namedVarieties.length ? 'Nominal' : null, on: speciesOn },
+                  ...namedVarieties.map((m) => ({ kind: 'morph', id: m.id, name: m.name, on: m.show_public !== false })),
+                ].map((card) => (
+                  <Stack key={`${card.kind}-${card.id}`} direction="row" sx={{ alignItems: 'center' }}>
                     <OnSiteSwitch
-                      name={morph.name}
-                      checked={morph.show_public !== false}
-                      reason={site.hiddenGroups.has(species.genus?.group?.id) ? 'Grupo oculto' : null}
-                      disabled={!canSite.morph}
-                      onChange={(value) => onSetOnSite('morph', morph.id, value)}
+                      ariaLabel={`Anunciar aunque se agote: ${speciesName}${card.name ? ` · ${card.name}` : ''}`}
+                      checked={card.on}
+                      disabled={!canSite[card.kind]}
+                      onChange={(value) => onSetOnSite(card.kind, card.id, value)}
                     />
-                    <Typography variant="body2">{morph.name}</Typography>
+                    <Typography variant="body2">{card.name ?? speciesName}</Typography>
                   </Stack>
                 ))}
               </Stack>
@@ -1186,17 +1200,7 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
                           isSelected={selected.has(animal.id)}
                           onToggleSelect={canSelect ? onToggleSelected : undefined}
                           showChannels={area === 'sale'}
-                          siteHidden={
-                            site
-                              ? siteBlocker({
-                                  species: site.species[species.id],
-                                  morphs: (animal.morphs ?? []).map(
-                                    (m) => site.morphsOf(species.id).find((x) => x.id === m.id) ?? m
-                                  ),
-                                  groupHidden: site.hiddenGroups.has(species.genus?.group?.id),
-                                })
-                              : null
-                          }
+                          groupHidden={groupHidden}
                           onMoved={onMoved}
                         />
                       )),
@@ -1245,7 +1249,7 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
 
 // Ejemplar en «Mi criadero»: acciones con texto (Mover a…, Editar, Anotar);
 // borrar va por la casilla y el botón «Eliminar (N)» de arriba
-function CriaderoRow({ animal, species, showStock, showChannels, siteHidden = null, canUpdate, isSelected, onToggleSelect, onMoved }) {
+function CriaderoRow({ animal, species, showStock, showChannels, groupHidden = false, canUpdate, isSelected, onToggleSelect, onMoved }) {
   const purpose = purposeOf(animal);
   const soldOut = isSoldOutBulk(animal);
   const empty = isEmptyBulk(animal) || soldOut;
@@ -1286,11 +1290,11 @@ function CriaderoRow({ animal, species, showStock, showChannels, siteHidden = nu
       <TableCell>
         {showChannels ? (
           <Stack direction="row" spacing={0.5}>
-            {/* marcado pero con su especie, variedad o grupo apagado: no sale en la tienda */}
+            {/* marcado pero con su grupo oculto: no sale en la tienda */}
             {onSite(animal) &&
-              (siteHidden ? (
-                <Label variant="soft" color="default" title={siteHidden}>
-                  Tienda (no se ve)
+              (groupHidden ? (
+                <Label variant="soft" color="default" title="Su grupo está oculto en el sitio">
+                  Tienda (grupo oculto)
                 </Label>
               ) : (
                 <Label variant="soft" color="info">
