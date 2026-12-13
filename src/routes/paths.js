@@ -122,6 +122,7 @@ export const paths = {
     site: {
       media: `${ROOTS.DASHBOARD}/site/media`,
       links: `${ROOTS.DASHBOARD}/site/links`,
+      store: `${ROOTS.DASHBOARD}/site/store`,
     },
     article: {
       root: `${ROOTS.DASHBOARD}/article`,

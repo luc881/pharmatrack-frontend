@@ -171,7 +171,7 @@ function Fields({ fields, values, onChange, suggestions = {} }) {
 }
 
 // Sin `order` es un envío suelto: no sale de un pedido del sitio (una venta
-// por WhatsApp, un regalo) y no depende de «Aceptar envíos».
+// por WhatsApp, un regalo) y no depende del switch de envíos (Sitio web → Ajustes de la tienda).
 export function ShippingDialog({ order, onClose, onUpdated }) {
   const address = order?.customer_address ?? {};
   // Envío suelto: la clave nace con el formulario, así dos clics en «Generar

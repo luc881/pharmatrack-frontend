@@ -1,0 +1,68 @@
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router';
+import { it, vi, expect, describe } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+
+import { StoreSettingsView } from 'src/sections/site/view/store-settings-view';
+
+import { server } from '../mocks/server';
+import { createWrapper } from '../utils';
+
+// ----------------------------------------------------------------------
+// Sitio web → Ajustes de la tienda: el único lugar con los interruptores de
+// la tienda en línea (cierre de pedidos, envíos, explorar por categorías).
+// ----------------------------------------------------------------------
+
+vi.mock('src/layouts/dashboard', () => ({ DashboardContent: ({ children }) => children }));
+
+const SITE_URL = 'https://api.opuntiaden.com/api/v1/settings/site';
+
+function setup(site) {
+  let current = { show_category_browse: true, shipping_enabled: true, checkout_mode: 'whatsapp', ...site };
+  const sent = [];
+  server.use(
+    http.get(SITE_URL, () => HttpResponse.json(current)),
+    http.put(SITE_URL, async ({ request }) => {
+      const body = await request.json();
+      sent.push(body);
+      current = { ...current, ...body };
+      return HttpResponse.json(current);
+    })
+  );
+  const Wrapper = createWrapper();
+  render(
+    <ThemeProvider theme={createTheme({ cssVariables: true })}>
+      <Wrapper>
+        <MemoryRouter>
+          <StoreSettingsView />
+        </MemoryRouter>
+      </Wrapper>
+    </ThemeProvider>
+  );
+  return sent;
+}
+
+describe('Ajustes de la tienda', () => {
+  it('de inicio los pedidos se cierran por WhatsApp y se cambia a pago en línea', async () => {
+    const sent = setup();
+    const whatsapp = await screen.findByRole('radio', { name: /Solo WhatsApp/ });
+    await waitFor(() => expect(whatsapp).toBeChecked());
+
+    fireEvent.click(screen.getByRole('radio', { name: /Pago en línea/ }));
+    await waitFor(() => expect(sent).toEqual([{ checkout_mode: 'online' }]));
+  });
+
+  it('envíos y explorar por categorías se prenden y apagan aquí', async () => {
+    const sent = setup({ shipping_enabled: false });
+    const shipping = await screen.findByRole('switch', { name: /Envíos a domicilio/ });
+    await waitFor(() => expect(shipping).not.toBeChecked());
+
+    fireEvent.click(shipping);
+    await waitFor(() => expect(sent).toContainEqual({ shipping_enabled: true }));
+
+    fireEvent.click(screen.getByRole('switch', { name: /Explorar por categorías/ }));
+    await waitFor(() => expect(sent).toContainEqual({ show_category_browse: false }));
+  });
+});

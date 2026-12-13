@@ -79,6 +79,7 @@ const ALL_SECTIONS = [
       { label: 'Fichas de cuidados', path: D.careSheet.root, allowedRoles: ['species.read'], module: 'fichas' },
       { label: 'Fotos del sitio', path: D.site.media, allowedRoles: ['settings.update'] },
       { label: 'Links y eventos', path: D.site.links, allowedRoles: ['settings.update'] },
+      { label: 'Ajustes de la tienda', path: D.site.store, allowedRoles: ['settings.update'] },
     ],
   },
   {

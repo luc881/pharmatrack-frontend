@@ -118,6 +118,14 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - `consignor_id` = dueño (proveedor que consigna; null = propio): filtro «Dueño», lista de precios por vendedor y un ticket por dueño en la venta rápida.
 - Tienda en línea, todo desde «En venta»: un ejemplar sale si **su** «Mostrar en la tienda» (`show_public`) está prendido y su grupo no está oculto; nada más lo esconde. Las tarjetas del sitio salen solo de los ejemplares (una vendida queda «Agotado»): una especie sin ejemplares no se anuncia. `show_public` de especie y variedad ya no se usa (no hay switch); los grupos se ocultan en Especies y morphs.
 
+## Ajustes de la tienda (Sitio web)
+
+`/dashboard/site/store` (`store-settings-view.jsx`) es el **único** lugar con los interruptores de la tienda en línea; no repetirlos en otras pantallas (Pedidos solo muestra el estado de los envíos con un enlace aquí):
+
+- «Cómo se cierran los pedidos» (`checkout_mode`): `whatsapp` (de inicio; el sitio no cobra ni publica existencias, solo Disponible / Agotado) u `online` (Mercado Pago para entrega en CDMX; existencias exactas y tope). Lo hace valer el API.
+- «Envíos a domicilio» (`shipping_enabled`): apagado, el sitio no menciona envíos ni rastreo y el API rechaza pedidos con envío.
+- «Explorar por categorías» (`show_category_browse`) en el inicio del sitio.
+
 ## Fechas e imágenes
 
 - El API guarda en UTC; cortes, filtros y reportes van por **día de México** con `src/utils/mx-day.js` (`mxToday`, `mxDayRangeUtc`). No usar `new Date().toISOString().slice(0, 10)` para «hoy».

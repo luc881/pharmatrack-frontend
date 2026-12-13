@@ -1,4 +1,3 @@
-import useSWR from 'swr';
 import { useMemo, useState, useEffect } from 'react';
 import { useLocalStorage } from 'minimal-shared/hooks';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -9,19 +8,16 @@ import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
 import Tabs from '@mui/material/Tabs';
 import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import { Toolbar, DataGrid, gridClasses, useGridApiRef } from '@mui/x-data-grid';
 
 import { paths } from 'src/routes/paths';
 
 import { plain } from 'src/utils/plain';
 
-import axiosInstance, { fetcher } from 'src/lib/axios';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   updateMorph,
@@ -68,40 +64,6 @@ import {
 } from './cultivos-view';
 
 // ----------------------------------------------------------------------
-
-// Ajuste global del sitio: muestra u oculta la sección "Explora por grupo"
-// en la página principal. Útil cuando aún hay pocas categorías con animales.
-function CategoryBrowseToggle() {
-  const { data, mutate } = useSWR('/api/v1/settings/site', fetcher, {
-    revalidateOnFocus: false,
-  });
-  const [saving, setSaving] = useState(false);
-
-  const onToggle = async (e) => {
-    const show_category_browse = e.target.checked;
-    setSaving(true);
-    try {
-      const res = await axiosInstance.put('/api/v1/settings/site', { show_category_browse });
-      await mutate(res.data, { revalidate: false });
-      toast.success('Ajuste guardado');
-    } catch (error) {
-      toast.error(error?.message || 'Error al guardar');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <FormControlLabel
-      sx={{ mr: 0 }}
-      disabled={!data || saving}
-      control={
-        <Switch checked={data?.show_category_browse ?? true} onChange={onToggle} />
-      }
-      label={<Typography variant="body2">Explorar por categorías</Typography>}
-    />
-  );
-}
 
 // ----------------------------------------------------------------------
 
@@ -746,7 +708,6 @@ export function AnimalTaxonomyView() {
           ]}
           action={
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              {tabValue === 'groups' && can('update') && <CategoryBrowseToggle />}
               {can('create') && (
                 <Button
                   variant="contained"

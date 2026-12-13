@@ -1,15 +1,14 @@
-import useSWR from 'swr';
 import { useState, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
+import Link from '@mui/material/Link';
 import Card from '@mui/material/Card';
 import Tabs from '@mui/material/Tabs';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import Switch from '@mui/material/Switch';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
@@ -18,14 +17,14 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import { DataGrid, gridClasses } from '@mui/x-data-grid';
-import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { fDateTime } from 'src/utils/format-time';
 import { fCurrency } from 'src/utils/format-number';
 
-import axiosInstance, { fetcher } from 'src/lib/axios';
+import { useGetSiteSettings } from 'src/actions/site';
 import { DashboardContent } from 'src/layouts/dashboard';
 import {
   useGetOrders,
@@ -119,37 +118,18 @@ const SHIPMENT_COLUMNS = [
 
 // ----------------------------------------------------------------------
 
-// Apagado: el sitio público solo ofrece entrega en CDMX y la API rechaza
-// pedidos con envío. Los pedidos con envío que ya existan no se tocan.
-function ShippingToggle() {
-  const { data, mutate } = useSWR('/api/v1/settings/site', fetcher, {
-    revalidateOnFocus: false,
-  });
-  const [saving, setSaving] = useState(false);
-
-  const onToggle = async (e) => {
-    const shipping_enabled = e.target.checked;
-    setSaving(true);
-    try {
-      const res = await axiosInstance.put('/api/v1/settings/site', {
-        shipping_enabled,
-      });
-      await mutate(res.data, { revalidate: false });
-      toast.success(shipping_enabled ? 'Envíos activados' : 'Solo entrega en CDMX');
-    } catch (error) {
-      toast.error(error?.message || 'Error al guardar');
-    } finally {
-      setSaving(false);
-    }
-  };
-
+// Los envíos se prenden y apagan en Sitio web → Ajustes de la tienda (un solo
+// lugar); aquí solo se avisa cómo están y a dónde ir.
+function ShippingStatus() {
+  const { site } = useGetSiteSettings();
+  if (!site) return null;
   return (
-    <FormControlLabel
-      sx={{ mr: 0 }}
-      disabled={!data || saving}
-      control={<Switch checked={data?.shipping_enabled ?? true} onChange={onToggle} />}
-      label={<Typography variant="body2">Aceptar envíos</Typography>}
-    />
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      {site.shipping_enabled === false ? 'Envíos apagados' : 'Envíos prendidos'} ·{' '}
+      <Link component={RouterLink} href={paths.dashboard.site.store}>
+        cambiar en Ajustes de la tienda
+      </Link>
+    </Typography>
   );
 }
 
@@ -483,7 +463,7 @@ export function OrderListView() {
           action={
             canUpdate && (
               <Box sx={{ gap: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
-                <ShippingToggle />
+                <ShippingStatus />
                 <Button
                   variant="contained"
                   startIcon={<Iconify icon="mingcute:add-line" />}

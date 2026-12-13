@@ -98,6 +98,7 @@ const ArticleListPage   = lazy(() => import('src/pages/dashboard/article/list'))
 const OrderListPage     = lazy(() => import('src/pages/dashboard/order/list'));
 const SiteMediaPage     = lazy(() => import('src/pages/dashboard/site/media'));
 const SiteLinksPage     = lazy(() => import('src/pages/dashboard/site/links'));
+const SiteStorePage     = lazy(() => import('src/pages/dashboard/site/store'));
 const ArticleCreatePage = lazy(() => import('src/pages/dashboard/article/new'));
 const ArticleEditPage   = lazy(() => import('src/pages/dashboard/article/edit'));
 const CareSheetListPage = lazy(() => import('src/pages/dashboard/care-sheet/list'));
@@ -414,6 +415,7 @@ export const dashboardRoutes = [
         children: [
           { path: 'media',    element: guard(P.siteUpdate, <SiteMediaPage />) },
           { path: 'links',    element: guard(P.siteUpdate, <SiteLinksPage />) },
+          { path: 'store',    element: guard(P.siteUpdate, <SiteStorePage />) },
           // La visibilidad en el sitio ahora se maneja junto a cada cosa:
           // productos en su lista y animales en Animales → En venta. Las rutas
           // viejas redirigen ahí, para no romper enlaces guardados.

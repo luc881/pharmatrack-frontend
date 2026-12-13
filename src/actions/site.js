@@ -24,6 +24,13 @@ export function useGetSiteSettings() {
   );
 }
 
+// Interruptores de la tienda (Sitio web → Ajustes de la tienda). PUT parcial:
+// checkout_mode, shipping_enabled, show_category_browse.
+export async function updateSiteSettings(patch) {
+  const res = await axiosInstance.put(SITE_URL, patch);
+  return res.data;
+}
+
 // El PUT es parcial: manda solo los slots que cambian y el backend los mezcla.
 export async function updateSiteMedia(patch) {
   const res = await axiosInstance.put(SITE_URL, { media: patch });
