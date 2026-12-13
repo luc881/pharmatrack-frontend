@@ -8,10 +8,12 @@ import { test, unique, expect } from './fixtures';
 const PHOTO = 'https://res.cloudinary.com/demo/image/upload/sample.jpg';
 
 // Despliega el bloque de una especie en las listas de animales (el nombre es
-// un enlace a su ficha: se hace clic en la flecha de la fila)
+// un enlace a su ficha y la primera celda trae la casilla: va por la flecha)
 async function openSpecies(page, name) {
-  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) });
-  await row.getByRole('cell').first().click();
+  // con una sola especie en la lista ya viene abierta
+  const open = page.getByRole('button', { name: `Abrir ${name}`, exact: true });
+  await expect(open.or(page.getByRole('button', { name: `Cerrar ${name}`, exact: true }))).toBeVisible();
+  if (await open.isVisible()) await open.click();
 }
 
 // El buscador de especie y variedad (alta completa y filtros)
@@ -114,7 +116,7 @@ test.describe('Altas de especie y variedad', () => {
     expect(roots).toContain(name.toLowerCase());
   });
 
-  test('especie nueva, ya oculta en el sitio', async ({ page, seed, api }) => {
+  test('especie nueva: nace sin anunciarse (eso se decide en En venta)', async ({ page, seed, api }) => {
     const { genus } = await seed.species();
     const name = unique('caffrorum');
 
@@ -123,7 +125,6 @@ test.describe('Altas de especie y variedad', () => {
     await page.getByRole('option', { name: genus.name }).click();
     await page.getByLabel(/Especie \(nombre científico\)/).fill(name);
     await page.getByLabel('Nombre común').fill(unique('Cucaracha cromada'));
-    await page.getByLabel('Visible en el sitio público').uncheck();
     await page.getByLabel('Descripción').fill('La más sencilla de las cucarachas de porcelana.');
     await page.getByRole('button', { name: 'Guardar' }).click();
 
@@ -160,7 +161,7 @@ test.describe('En venta', () => {
     await page.goto('/dashboard/animal/new?purpose=sale');
     await pickVariety(page, /Especie y variedad/, glacier, glacier);
     await page.getByLabel(/Precio de venta/).fill('350');
-    await page.getByRole('checkbox', { name: 'Mostrar en el sitio' }).uncheck();
+    await page.getByRole('checkbox', { name: 'Mostrar en la tienda' }).uncheck();
     await page.getByRole('checkbox', { name: /También en la venta rápida/ }).check();
     await page.getByRole('button', { name: 'Registrar animal' }).click();
 

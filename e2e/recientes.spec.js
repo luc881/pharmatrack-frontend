@@ -26,8 +26,10 @@ async function openQuickSale(page, { print = false } = {}) {
 }
 
 async function openSpecies(page, name) {
-  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) });
-  await row.getByRole('cell').first().click();
+  // con una sola especie en la lista ya viene abierta
+  const open = page.getByRole('button', { name: `Abrir ${name}`, exact: true });
+  await expect(open.or(page.getByRole('button', { name: `Cerrar ${name}`, exact: true }))).toBeVisible();
+  if (await open.isVisible()) await open.click();
 }
 
 test.describe('Un ticket por dueño', () => {

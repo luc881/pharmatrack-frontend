@@ -996,7 +996,7 @@ function SpeciesRows({ entry, area, site, canSite, onSetOnSite, onPatchAnimals, 
               slotProps={{ input: { 'aria-label': `Seleccionar todo ${speciesName}` } }}
             />
           )}
-          <IconButton size="small">
+          <IconButton size="small" aria-label={`${open ? 'Cerrar' : 'Abrir'} ${speciesName}`}>
             <Iconify icon={open ? 'eva:arrow-ios-upward-fill' : 'eva:arrow-ios-downward-fill'} />
           </IconButton>
         </TableCell>
