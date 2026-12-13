@@ -125,6 +125,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - «Cómo se cierran los pedidos» (`checkout_mode`): `whatsapp` (de inicio; el sitio no cobra ni publica existencias, solo Disponible / Agotado) u `online` (Mercado Pago para entrega en CDMX; existencias exactas y tope). Lo hace valer el API.
 - «Envíos a domicilio» (`shipping_enabled`): apagado, el sitio no menciona envíos ni rastreo y el API rechaza pedidos con envío.
 - «Explorar por categorías» (`show_category_browse`) en el inicio del sitio.
+- «Códigos de promoción» (`promo_codes_enabled`, apagado de inicio): muestra el campo de código en el carrito del sitio. Aún no hay códigos en el API: prendido solo responde que no hay promociones activas.
 
 ## Fechas e imágenes
 

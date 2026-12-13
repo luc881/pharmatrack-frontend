@@ -54,6 +54,7 @@ export function StoreSettingsView() {
   const online = site?.checkout_mode === 'online';
   const shipping = site?.shipping_enabled ?? true;
   const browse = site?.show_category_browse ?? true;
+  const promo = site?.promo_codes_enabled ?? false;
 
   return (
     <DashboardContent>
@@ -122,6 +123,31 @@ export function StoreSettingsView() {
               />
             }
             label="Explorar por categorías"
+          />
+        </Setting>
+
+        <Setting
+          title="Carrito"
+          help={
+            promo
+              ? 'El carrito muestra el campo «Código de promoción». Aún no hay códigos: a quien escriba uno le dice que no hay promociones activas.'
+              : 'Sin el campo «Código de promoción». Mientras no haya códigos, un campo que nunca funciona manda a la gente a buscar uno que no existe.'
+          }
+        >
+          <FormControlLabel
+            disabled={disabled}
+            control={
+              <Switch
+                checked={promo}
+                onChange={(e) =>
+                  save(
+                    { promo_codes_enabled: e.target.checked },
+                    e.target.checked ? 'Campo de código visible' : 'Campo de código oculto'
+                  )
+                }
+              />
+            }
+            label="Códigos de promoción"
           />
         </Setting>
       </Stack>

@@ -65,4 +65,13 @@ describe('Ajustes de la tienda', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Explorar por categorías/ }));
     await waitFor(() => expect(sent).toContainEqual({ show_category_browse: false }));
   });
+
+  it('el código de promoción del carrito viene apagado y se prende aquí', async () => {
+    const sent = setup({ promo_codes_enabled: false });
+    const promo = await screen.findByRole('switch', { name: /Códigos de promoción/ });
+    await waitFor(() => expect(promo).not.toBeChecked());
+
+    fireEvent.click(promo);
+    await waitFor(() => expect(sent).toEqual([{ promo_codes_enabled: true }]));
+  });
 });
