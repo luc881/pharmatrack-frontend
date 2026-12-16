@@ -146,10 +146,10 @@ describe('TaxonDialog', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(calls[0]).toEqual([
       'create',
-      { name: 'Otros artrópodos', parent_id: null, show_public: true, feature_home: false },
+      { name: 'Otros artrópodos', parent_id: null, show_public: true },
     ]);
     expect(calls[1][0]).toBe('update');
-    expect(calls[1][1]).toMatchObject({ name: 'Colémbolos', parent_id: 50 });
+    expect(calls[1][1]).toEqual({ name: 'Colémbolos', parent_id: 50, show_public: true });
   });
 
   it('no deja guardar un género sin grupo', async () => {

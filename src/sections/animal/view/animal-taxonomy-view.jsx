@@ -68,7 +68,7 @@ import {
 // ----------------------------------------------------------------------
 
 // Campos cuyo clic no debe navegar al siguiente nivel de la taxonomía
-const CONTROL_FIELDS = new Set(['actions', 'show_public', 'show_in_nav', 'feature_home']);
+const CONTROL_FIELDS = new Set(['actions', 'show_public']);
 
 // Iconos de las acciones, creados UNA sola vez a nivel de módulo.
 //
@@ -502,44 +502,6 @@ export function AnimalTaxonomyView() {
             ) : (
               <Box sx={{ color: 'text.disabled' }}>—</Box>
             ),
-        },
-        {
-          field: 'show_in_nav',
-          headerName: 'En el menú',
-          width: 110,
-          sortable: false,
-          align: 'center',
-          headerAlign: 'center',
-          renderCell: (params) =>
-            // El menú del sitio lista grupos raíz; en subgrupos no aplica
-            params.row.depth === 0 ? (
-              <Checkbox
-                checked={params.row.show_in_nav !== false}
-                disabled={!can('update') || params.row.show_public === false}
-                onChange={(e) => handleFlag(params.row, 'show_in_nav', e.target.checked)}
-              />
-            ) : (
-              <Box sx={{ color: 'text.disabled' }}>—</Box>
-            ),
-        },
-        {
-          field: 'feature_home',
-          headerName: 'Destacado',
-          width: 110,
-          sortable: false,
-          align: 'center',
-          headerAlign: 'center',
-          renderCell: (params) => {
-            // Un raiz oculto no puede destacarse; un subgrupo si
-            const canFeature = params.row.depth > 0 || params.row.show_public !== false;
-            return (
-              <Checkbox
-                checked={!!params.row.feature_home}
-                disabled={!can('update') || !canFeature}
-                onChange={(e) => handleFlag(params.row, 'feature_home', e.target.checked)}
-              />
-            );
-          },
         },
         actionsColumn,
       ],

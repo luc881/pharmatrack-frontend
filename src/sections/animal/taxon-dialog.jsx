@@ -258,7 +258,6 @@ export function TaxonDialog({
     species_id: base?.species_id ?? '',
     parent_id: base?.parent_id ?? '',
     show_public: base?.show_public ?? true,
-    feature_home: base?.feature_home ?? false,
     group_id: base?.group_id ?? base?.group?.id ?? '',
     origin: base?.origin ?? '',
     temperature: base?.temperature ?? '',
@@ -283,9 +282,6 @@ export function TaxonDialog({
   const [newParent, setNewParent] = useState(null);
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-
-  // Un subgrupo siempre puede destacarse; un raíz sólo si está visible
-  const canFeature = !!form.parent_id || newParent !== null || form.show_public;
 
   // Un grupo no puede colgar de sí mismo ni de sus descendientes
   const parentOptions = groupsFlat.filter(
@@ -334,7 +330,6 @@ export function TaxonDialog({
       name: newGroup.trim(),
       parent_id: null,
       show_public: true,
-      feature_home: false,
     });
     setNewGroup(null);
     setForm((f) => ({ ...f, group_id: group.id }));
@@ -370,7 +365,6 @@ export function TaxonDialog({
           name: newParent.trim(),
           parent_id: null,
           show_public: true,
-          feature_home: false,
         });
         parentId = parent.id;
         setNewParent(null);
@@ -381,8 +375,6 @@ export function TaxonDialog({
           name: form.name,
           parent_id: parentId,
           show_public: form.show_public,
-          // un raíz oculto no puede destacarse; un subgrupo sí
-          feature_home: canFeature && form.feature_home,
         },
         genera: { name: form.name, group_id: groupId },
         species: {
@@ -474,27 +466,12 @@ export function TaxonDialog({
                   label="Visible en el sitio público"
                 />
                 <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', ml: 1.5, mb: 1 }}>
-                  Apagado: no aparece en el menú, en explorar por grupo ni en resultados del sitio
-                  (incluye sus subgrupos).
+                  Prendido: sus especies se venden en el sitio y el grupo sale como categoría en el
+                  menú y en el inicio. Apagado: no aparece en ningún lado (incluye sus subgrupos).
                 </Typography>
               </>
             )}
 
-            {/* Destacar: cualquier grupo, raíz o subgrupo */}
-            <FormControlLabel
-              disabled={!canFeature}
-              control={
-                <Switch
-                  checked={canFeature && form.feature_home}
-                  onChange={(e) => setForm((f) => ({ ...f, feature_home: e.target.checked }))}
-                />
-              }
-              label="Destacar en la página principal"
-            />
-            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', ml: 1.5 }}>
-              Muestra un mini-catálogo con las especies de este grupo (o sus subgrupos) en el
-              inicio del sitio.
-            </Typography>
           </Box>
         )}
 
