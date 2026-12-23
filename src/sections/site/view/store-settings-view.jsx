@@ -70,7 +70,8 @@ export function StoreSettingsView() {
     setNote(site?.orders_pause_message ?? '');
   }, [site?.orders_resume_on, site?.orders_pause_message]);
   const pauseEdited = until !== (site?.orders_resume_on ?? '') || note !== (site?.orders_pause_message ?? '');
-  const pastDate = paused && until && until <= mxToday();
+  // la fecha de regreso va desde mañana: ese día el API apaga la pausa sola
+  const [tomorrow] = useState(() => mxToday(Date.now() + 864e5));
 
   return (
     <DashboardContent>
@@ -84,11 +85,9 @@ export function StoreSettingsView() {
         <Setting
           title="Pausa de pedidos"
           help={
-            pastDate
-              ? 'La fecha de regreso ya llegó: los pedidos ya se reciben aunque el interruptor siga prendido.'
-              : paused
-                ? `El sitio muestra el aviso y no acepta pedidos nuevos${until ? ' hasta esa fecha: ese día vuelven solos a las 00:00' : ' hasta que lo apagues'}. Los pedidos que ya tenías no se cancelan.`
-                : 'Para vacaciones o fiestas: el sitio se sigue viendo, pero muestra un aviso y no acepta pedidos nuevos. Con fecha de regreso, ese día los pedidos vuelven solos.'
+            paused
+              ? `El sitio muestra el aviso y no acepta pedidos nuevos${until ? ' hasta esa fecha: ese día a las 00:00 los pedidos vuelven y este interruptor se apaga solo' : ' hasta que lo apagues'}. Los pedidos que ya tenías no se cancelan.`
+              : 'Para vacaciones o fiestas: el sitio se sigue viendo, pero muestra un aviso y no acepta pedidos nuevos. Con fecha de regreso, ese día se apaga sola.'
           }
         >
           <FormControlLabel
@@ -112,7 +111,7 @@ export function StoreSettingsView() {
               label="Volvemos el"
               value={until}
               onChange={(e) => setUntil(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: mxToday() } }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: tomorrow } }}
               helperText="Vacía: hasta que la apagues"
               sx={{ minWidth: 200 }}
             />

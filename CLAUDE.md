@@ -125,7 +125,7 @@ Path alias `src/` resolves to `./src/` in both Vite and Vitest configs.
 - «Cómo se cierran los pedidos» (`checkout_mode`): `whatsapp` (de inicio; el sitio no cobra ni publica existencias, solo Disponible / Agotado) u `online` (Mercado Pago para entrega en CDMX; existencias exactas y tope). Lo hace valer el API.
 - «Envíos a domicilio» (`shipping_enabled`): apagado, el sitio no menciona envíos ni rastreo y el API rechaza pedidos con envío.
 - «Explorar por categorías» (`show_category_browse`) en el inicio del sitio.
-- «Pausa de pedidos» (`orders_paused` + `orders_resume_on` + `orders_pause_message`): vacaciones o fiestas. El sitio se ve con aviso (franja, ventana y fichas) y el API rechaza pedidos nuevos; ese día (hora de México) vuelven solos. No cancela los pedidos que ya había.
+- «Pausa de pedidos» (`orders_paused` + `orders_resume_on` + `orders_pause_message`): vacaciones o fiestas. El sitio se ve con aviso (franja, ventana y fichas) y el API rechaza pedidos nuevos; ese día (hora de México) el API la apaga sola (el interruptor se ve apagado) y no deja prenderla con una fecha pasada. No cancela los pedidos que ya había.
 - «Códigos de promoción» (`promo_codes_enabled`, apagado de inicio): muestra el campo de código en el carrito del sitio. Aún no hay códigos en el API: prendido solo responde que no hay promociones activas.
 
 ## Fechas e imágenes
