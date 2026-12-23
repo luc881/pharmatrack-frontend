@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import Card from '@mui/material/Card';
 import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
 import Switch from '@mui/material/Switch';
+import TextField from '@mui/material/TextField';
 import RadioGroup from '@mui/material/RadioGroup';
 import Typography from '@mui/material/Typography';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
 import { paths } from 'src/routes/paths';
+
+import { mxToday } from 'src/utils/mx-day';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { updateSiteSettings, useGetSiteSettings } from 'src/actions/site';
@@ -55,6 +59,18 @@ export function StoreSettingsView() {
   const shipping = site?.shipping_enabled ?? true;
   const browse = site?.show_category_browse ?? true;
   const promo = site?.promo_codes_enabled ?? false;
+  const paused = site?.orders_paused ?? false;
+
+  // Fecha y mensaje de la pausa: se escriben aquí y viajan con el interruptor
+  // (o con su botón si la pausa ya está prendida)
+  const [until, setUntil] = useState('');
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    setUntil(site?.orders_resume_on ?? '');
+    setNote(site?.orders_pause_message ?? '');
+  }, [site?.orders_resume_on, site?.orders_pause_message]);
+  const pauseEdited = until !== (site?.orders_resume_on ?? '') || note !== (site?.orders_pause_message ?? '');
+  const pastDate = paused && until && until <= mxToday();
 
   return (
     <DashboardContent>
@@ -65,6 +81,63 @@ export function StoreSettingsView() {
       />
 
       <Stack spacing={3} sx={{ maxWidth: 720 }}>
+        <Setting
+          title="Pausa de pedidos"
+          help={
+            pastDate
+              ? 'La fecha de regreso ya llegó: los pedidos ya se reciben aunque el interruptor siga prendido.'
+              : paused
+                ? `El sitio muestra el aviso y no acepta pedidos nuevos${until ? ' hasta esa fecha: ese día vuelven solos a las 00:00' : ' hasta que lo apagues'}. Los pedidos que ya tenías no se cancelan.`
+                : 'Para vacaciones o fiestas: el sitio se sigue viendo, pero muestra un aviso y no acepta pedidos nuevos. Con fecha de regreso, ese día los pedidos vuelven solos.'
+          }
+        >
+          <FormControlLabel
+            disabled={disabled}
+            control={
+              <Switch
+                checked={paused}
+                onChange={(e) =>
+                  save(
+                    { orders_paused: e.target.checked, orders_resume_on: until, orders_pause_message: note.trim() },
+                    e.target.checked ? 'Pedidos en pausa' : 'Pedidos reactivados'
+                  )
+                }
+              />
+            }
+            label="Pausar pedidos"
+          />
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }}>
+            <TextField
+              type="date"
+              label="Volvemos el"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: mxToday() } }}
+              helperText="Vacía: hasta que la apagues"
+              sx={{ minWidth: 200 }}
+            />
+            <TextField
+              fullWidth
+              label="Mensaje"
+              placeholder="Estamos de vacaciones de fin de año"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
+              helperText="Sale en el aviso del sitio. Vacío: «Pedidos en pausa»"
+            />
+          </Stack>
+          {paused && pauseEdited && (
+            <Button
+              variant="contained"
+              disabled={disabled}
+              onClick={() => save({ orders_resume_on: until, orders_pause_message: note.trim() }, 'Pausa actualizada')}
+              sx={{ mt: 2 }}
+            >
+              Guardar fecha y mensaje
+            </Button>
+          )}
+        </Setting>
+
         <Setting
           title="Cómo se cierran los pedidos"
           help={

@@ -74,4 +74,31 @@ describe('Ajustes de la tienda', () => {
     fireEvent.click(promo);
     await waitFor(() => expect(sent).toEqual([{ promo_codes_enabled: true }]));
   });
+
+  it('pausa de pedidos: se prende con la fecha de regreso y el mensaje', async () => {
+    const sent = setup({ orders_paused: false, orders_resume_on: '', orders_pause_message: '' });
+    const pause = await screen.findByRole('switch', { name: /Pausar pedidos/ });
+    await waitFor(() => expect(pause).not.toBeChecked());
+
+    fireEvent.change(screen.getByLabelText(/Volvemos el/), { target: { value: '2027-01-11' } });
+    fireEvent.change(screen.getByLabelText(/Mensaje/), { target: { value: 'Estamos de vacaciones de fin de año' } });
+    fireEvent.click(pause);
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { orders_paused: true, orders_resume_on: '2027-01-11', orders_pause_message: 'Estamos de vacaciones de fin de año' },
+      ])
+    );
+  });
+
+  it('con la pausa prendida, cambiar la fecha se guarda con su botón', async () => {
+    const sent = setup({ orders_paused: true, orders_resume_on: '2027-01-11', orders_pause_message: 'Vacaciones' });
+    const date = await screen.findByLabelText(/Volvemos el/);
+    await waitFor(() => expect(date).toHaveValue('2027-01-11'));
+
+    fireEvent.change(date, { target: { value: '2027-01-12' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar fecha y mensaje/ }));
+    await waitFor(() =>
+      expect(sent).toEqual([{ orders_resume_on: '2027-01-12', orders_pause_message: 'Vacaciones' }])
+    );
+  });
 });
